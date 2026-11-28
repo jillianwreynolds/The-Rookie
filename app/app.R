@@ -65,14 +65,22 @@ cards_home <- list(
     min_height = "600px"
   ),
   series_stats = card(
-    card_header("Series Statistics", class = "bg-secondary"),
+    card_header("Series Statistics", class = "bg-secondary", tooltip(
+      bsicons::bs_icon("info-circle"),
+      "Click column headings to sort values in ascending or descending order.",
+      placement = "right"
+    )),
     gt_output("series_stats")
   ),
   rookie_boot = navset_card_pill(
-    title = span('Usage of the Terms "Rookie" and "Boot"', tooltip(
-      bsicons::bs_icon("info-circle"),
-      '"Rookie" and "boot" include plural, possessive, and plural possessive forms. One instance of "#RookieHeroes" is not shown on the plot or in the table.'
-    )),
+    full_screen = TRUE,
+    title = span(
+      'Usage of the Terms "Rookie" and "Boot"',
+      tooltip(
+        bsicons::bs_icon("info-circle"),
+        '"Rookie" and "boot" include plural, possessive, and plural possessive forms. One instance of "#RookieHeroes" is not shown on the plot or in the table.'
+      )
+    ),
     nav_spacer(),
     nav_panel(
       "Plot",
@@ -93,32 +101,6 @@ cards_home <- list(
         selected = "All"
       ),
       gt_output("rookie_boot_tbl")
-    )
-  ),
-  US_viewers = navset_card_pill(
-    title = span("Number of US Viewers (in Millions)", tooltip(
-        bsicons::bs_icon("info-circle"),
-        "Viewer data for Season 8 was not available at the time the data was downloaded."
-      )),
-    nav_spacer(),
-    nav_panel("Plot", plotOutput("viewers_stats_plot")),
-    nav_panel("Table", gt_output("viewers_stats_tbl"))
-  ),
-  viewers_ratings = navset_card_pill(
-    title = span(
-      "Number of US Viewers, Number of Votes, and Episode Ratings",
-      class = "bg-secondary"
-    ),
-    nav_spacer(),
-    nav_panel("Plot", plotOutput("viewers_ratings_plot")),
-    nav_panel(
-      title = span("Correlations", tooltip(
-        bsicons::bs_icon("info-circle"),
-        "p-values will not sort correctly because values less than .001 begin with \"<\".",
-        placement = "top"
-      )),
-      markdown('`cor.test` with `method = "pearson"`, `alternative = "two-sided"`, and 95% confidence interval'),
-      gt_output("cor_viewers_ratings")
     )
   )
 )
@@ -216,13 +198,7 @@ cards_characters <- list(
   ),
   top6_stats = card(
     card_header(
-      "Summary Statistics for the Top 6 Speakers",
-      class = "bg-secondary",
-      tooltip(
-        bsicons::bs_icon("info-circle"),
-        "Click column headings to sort values in ascending or descending order.",
-        placement = "right"
-      )
+      "Summary Statistics for the Top 6 Speakers", class = "bg-secondary"
     ),
     uiOutput("filter_top6_stats_UI"),
     gt_output("top6_stats")
@@ -293,7 +269,7 @@ cards_ratings <- list(
   ),
   ratings_stats = navset_card_pill(
     full_screen = TRUE,
-    title = "Summary Statistics by Season",
+    title = "Summary Statistics for Episode Ratings",
     nav_spacer(),
     nav_panel("Plot", plotOutput("ratings_stats_plot")),
     nav_panel("Table", gt_output("ratings_stats_tbl"))
@@ -303,37 +279,36 @@ cards_ratings <- list(
     card_header("Proportions of Words in Highest and Lowest Rated Episodes for the Top 6 Speakers of the Series", class = "bg-secondary"),
     plotOutput("best_worst_eps_speakers")
   ),
-  words_rating = card(
-    card_header(
-      "Proportion of Words vs. Episode Ratings",
-      class = "bg-secondary",
+  US_viewers = navset_card_pill(
+    full_screen = TRUE,
+    title = span(
+      "Number of US Viewers (in Millions)",
       tooltip(
         bsicons::bs_icon("info-circle"),
-        "lm(rating ~ percent)"
+        "Viewer data for Season 8 was not available at the time the data was downloaded.",
+        placement = "right"
       )
     ),
-    markdown("For the most part, proportion of words spoken in an episode (displayed as percentage in the figure) and average episode rating were not associated."),
-    gt_output("words_rating_1lm_tbl"),
-    gt_output("words_rating_mod_tbl"),
-    verbatimTextOutput("anova"),
-    navset_card_pill(
-      nav_spacer(),
-      nav_panel("Plots", plotOutput("words_rating_plot")),
-      nav_panel(
-        "Table",
-        toolbar(
-          "Filter Rows",
-          toolbar_input_select(
-            "filter_words_rating_lm_tbl",
-            label = "Filter Rows",
-            choices = c(
-              "All", "Slopes" = "Slope", "Intercepts" = "Intercept"
-            ),
-            selected = "All"
-          )
-        ),
-        gt_output("words_rating_lm")
-      )
+    nav_spacer(),
+    nav_panel("Plot", plotOutput("viewers_stats_plot")),
+    nav_panel("Table", gt_output("viewers_stats_tbl"))
+  ),
+  viewers_ratings = navset_card_pill(
+    full_screen = TRUE,
+    title = span(
+      "Number of US Viewers, Number of Votes, and Episode Ratings",
+      class = "bg-secondary"
+    ),
+    nav_spacer(),
+    nav_panel("Plot", plotOutput("viewers_ratings_plot")),
+    nav_panel(
+      title = span("Correlations", tooltip(
+        bsicons::bs_icon("info-circle"),
+        "p-values will not sort correctly because values less than .001 begin with \"<\".",
+        placement = "top"
+      )),
+      markdown('`cor.test` with `method = "pearson"`, `alternative = "two-sided"`, and 95% confidence interval'),
+      gt_output("cor_viewers_ratings")
     )
   )
 )
@@ -387,14 +362,9 @@ ratings_panel <- nav_panel(
   ),
   layout_column_wrap(
     width = 1/2,
-    cards_home$viewers_ratings,
-    cards_home$US_viewers
+    cards_ratings$viewers_ratings,
+    cards_ratings$US_viewers
   )
-  #,
-  # layout_column_wrap(
-  #   width = 1/2,
-  #   cards_ratings$words_rating
-  # )
 )
 
 # UI ----------------------------------------------------------------------

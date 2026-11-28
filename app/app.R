@@ -102,7 +102,8 @@ cards_home <- list(
       ),
       gt_output("rookie_boot_tbl")
     )
-  )
+  ),
+  US_viewers = viewers_stats_UI("viewers_stats_home")
 )
 
 
@@ -138,8 +139,12 @@ home_panel <- nav_panel(
   layout_column_wrap(
     width = 1/2,
     cards_home$rookie_boot,
-    cards_home$directory,
+    cards_home$US_viewers,
     # style = css(grid_template_columns = "1fr 2fr 1fr")
+  ),
+  layout_column_wrap(
+    width = 1/2,
+    cards_home$directory
   )
 )
 
@@ -279,20 +284,6 @@ cards_ratings <- list(
     card_header("Proportions of Words in Highest and Lowest Rated Episodes for the Top 6 Speakers of the Series", class = "bg-secondary"),
     plotOutput("best_worst_eps_speakers")
   ),
-  US_viewers = navset_card_pill(
-    full_screen = TRUE,
-    title = span(
-      "Number of US Viewers (in Millions)",
-      tooltip(
-        bsicons::bs_icon("info-circle"),
-        "Viewer data for Season 8 was not available at the time the data was downloaded.",
-        placement = "right"
-      )
-    ),
-    nav_spacer(),
-    nav_panel("Plot", plotOutput("viewers_stats_plot")),
-    nav_panel("Table", gt_output("viewers_stats_tbl"))
-  ),
   viewers_ratings = navset_card_pill(
     full_screen = TRUE,
     title = span(
@@ -310,7 +301,8 @@ cards_ratings <- list(
       markdown('`cor.test` with `method = "pearson"`, `alternative = "two-sided"`, and 95% confidence interval'),
       gt_output("cor_viewers_ratings")
     )
-  )
+  ),
+  US_viewers = viewers_stats_UI("viewers_stats_ER")
 )
 
 ### value boxes -----------------------------------------------------------
@@ -995,13 +987,8 @@ server <- function(input, output, session) {
     draw_words_rating_plot(top6_word_ratings_data())
   })
   
-  output$viewers_stats_plot <- renderPlot({
-    draw_viewers_stats_plot(viewers_stats())
-  })
-  
-  output$viewers_stats_tbl <- render_gt({
-    write_viewers_stats_tbl(viewers_stats())
-  })
+  viewers_stats_server("viewers_stats_home", viewers_stats)
+  viewers_stats_server("viewers_stats_ER", viewers_stats)
   
   output$viewers_ratings_plot <- renderPlot({
     viewers_ratings_data() |> 

@@ -44,3 +44,42 @@ write_viewers_stats_tbl <- function(data) {
     )
   
 }
+
+viewers_stats_UI <- function(id) {
+  
+  ns <- NS(id)
+  
+  navset_card_pill(
+    full_screen = TRUE,
+    title = span(
+      "Number of US Viewers (in Millions)",
+      tooltip(
+        bsicons::bs_icon("info-circle"),
+        "Viewer data for Season 8 was not available at the time the data was downloaded.",
+        placement = "right"
+      )
+    ),
+    nav_spacer(),
+    nav_panel("Plot", plotOutput(ns("plot"))),
+    nav_panel("Table", gt_output(ns("tbl")))
+  )
+  
+}
+
+viewers_stats_server <- function(id, viewers_stats) {
+  
+  moduleServer(id, function(input, output, session) {
+    
+    output$plot <- renderPlot({
+      draw_viewers_stats_plot(viewers_stats())
+    })
+    
+    output$tbl <- render_gt({
+      write_viewers_stats_tbl(viewers_stats())
+    })
+    
+  })
+  
+  
+  
+}

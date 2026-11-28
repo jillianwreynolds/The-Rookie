@@ -156,13 +156,8 @@ home_panel <- nav_panel(
   layout_column_wrap(
     width = 1/2,
     cards_home$rookie_boot,
-    cards_home$US_viewers,
-    # style = css(grid_template_columns = "1fr 2fr 1fr")
-  ),
-  layout_column_wrap(
-    width = 1/2,
     cards_home$directory,
-    cards_home$viewers_ratings
+    # style = css(grid_template_columns = "1fr 2fr 1fr")
   )
 )
 
@@ -389,7 +384,13 @@ ratings_panel <- nav_panel(
   layout_column_wrap(
     cards_ratings$speakers_prop,
     cards_ratings$ratings_stats
-  )#,
+  ),
+  layout_column_wrap(
+    width = 1/2,
+    cards_home$viewers_ratings,
+    cards_home$US_viewers
+  )
+  #,
   # layout_column_wrap(
   #   width = 1/2,
   #   cards_ratings$words_rating
@@ -449,29 +450,28 @@ server <- function(input, output, session) {
   })
   
   n_episodes <- reactive(
-    data()$episodes |>
-      select(season, episode) |>
-      count(season)
+    data()$episodes |> select(season, episode) |> count(season)
   )
   
-  n_words <- reactive(
+  n_words <- reactive({
     data()$tokens1_raw |> 
       filter(type == "dialogue") |> 
       group_by(season) |> 
       count()
-  )  
-  characters <- reactive(
+  })
+  
+  characters <- reactive({
     data()$characters |> 
       select(ends_with("name"), type) |> 
       mutate(first_name = first_name |> str_replace("NICHOLAS", "NICK")) |> 
       filter(type %in% c("main", "recurring"))
-  )
+  })
   
-  chars_tbl <- reactive(
+  chars_tbl <- reactive({
     characters() |> 
       unite("character", c(first_name, last_name)) |> 
       clean_chars_col()
-  )
+  })
   
   chars_vec <- reactive(chars_tbl() |> pull(character))
   
@@ -482,7 +482,7 @@ server <- function(input, output, session) {
     chars_tbl() |> filter(type == "recurring") |> pull(character)
   )
   
-  top6 <- reactive(
+  top6 <- reactive({
     data()$tokens1_raw |> 
       group_by(sp3, sp4) |> 
       filter(type == "dialogue") |> 
@@ -491,7 +491,7 @@ server <- function(input, output, session) {
       head(6) |> 
       select(-n) |> 
       rename(first_name = sp3, last_name = sp4)
-  )
+  })
   
   top6_server("top6_home", top6)
   top6_server("top6_chars_panel", top6)
@@ -519,35 +519,35 @@ server <- function(input, output, session) {
     
   }
   
-  top6_data <- reactive(
+  top6_data <- reactive({
     data()$tokens1_raw |>
       filter(type == "dialogue") |>
       filter_characters("top6")
-  )
+  })
   
-  top6_count <- reactive(
+  top6_count <- reactive({
     data()$tokens1_raw |>
       filter(type == "dialogue") |>
       filter_characters("top6") |> 
       group_by(sp4, season) |>
       count()
-  )
+  })
   
-  top6_prop <- reactive(
+  top6_prop <- reactive({
     top6_count() |> 
       left_join(n_words() |> rename(season_total = n), join_by(season)) |> 
       mutate(prop = n / season_total)
-  )
+  })
   
-  ratings <- reactive(
+  ratings <- reactive({
     data()$ratings |> 
       left_join(data()$episodes, join_by(season, episode)) |> 
       select(-ep_number) |> 
       relocate(title, .after = episode) |> 
       arrange(season, episode)
-  )
+  })
   
-  ratings_stats <- reactive(
+  ratings_stats <- reactive({
     data()$ratings |> 
       group_by(season) |> 
       summarise(
@@ -559,7 +559,46 @@ server <- function(input, output, session) {
         mean = mean(rating),
         sd = sd(rating)
       )
-  )
+    })
+  
+  top6_word_ratings_data <- reactive({
+    counts <- top6_data() |> 
+      group_by(sp4, season, episode) |> 
+      count() |> 
+      ungroup()
+    totals <- top6_data() |> 
+      group_by(season, episode) |> 
+      count() |> 
+      ungroup() |> 
+      rename(episode_total = n)
+    counts |> 
+      left_join(totals, join_by(season, episode)) |> 
+      mutate(prop = n / episode_total) |> 
+      left_join(ratings() |> select(-title), join_by(season, episode))
+  })
+  
+  rookie_boot_data <- reactive({
+    data()$tokens1_raw |> 
+      select(season, word) |> 
+      filter(when_any(
+        str_detect(word, "rookie\'?s?\'?"),
+        str_detect(word, "^boot\'?s?\'?$")
+      )) |> 
+      mutate(word = fct_collapse(
+        word,
+        boot = c("boot", "boot's", "boots"),
+        rookie = c("rookie", "rookie's", "rookies"),
+        other_level = "other"
+      )) |> 
+      group_by(season, word) |> 
+      count() |> 
+      left_join(
+        n_episodes() |> rename(number_of_episodes = n), join_by(season)
+      ) |> 
+      ungroup() |> 
+      filter_out(word == "other") |> 
+      mutate(mean = n / number_of_episodes)
+  })
   
   episodes2 <- reactive({
     data()$episodes2 |>
@@ -642,32 +681,7 @@ server <- function(input, output, session) {
   median_season_ratings_server("msr_home", ratings_stats)
   median_season_ratings_server("msr_ratings", ratings_stats)
   
-  output$n_episodes <- renderText(
-    data()$episodes |> nrow()
-  )
-  
-  rookie_boot_data <- reactive(
-    data()$tokens1_raw |> 
-      select(season, word) |> 
-      filter(when_any(
-        str_detect(word, "rookie\'?s?\'?"),
-        str_detect(word, "^boot\'?s?\'?$")
-      )) |> 
-      mutate(word = fct_collapse(
-        word,
-        boot = c("boot", "boot's", "boots"),
-        rookie = c("rookie", "rookie's", "rookies"),
-        other_level = "other"
-      )) |> 
-      group_by(season, word) |> 
-      count() |> 
-      left_join(
-        n_episodes() |> rename(number_of_episodes = n), join_by(season)
-      ) |> 
-      ungroup() |> 
-      filter_out(word == "other") |> 
-      mutate(mean = n / number_of_episodes)
-  )
+  output$n_episodes <- renderText(data()$episodes |> nrow())
   
   output$rookie_boot_plot <- renderPlot({
     
@@ -724,65 +738,6 @@ server <- function(input, output, session) {
       opt_interactive(
         use_sorting = TRUE
       )
-    
-  })
-  
-  output$viewers_stats_plot <- renderPlot({
-    draw_viewers_stats_plot(viewers_stats())
-  })
-  
-  output$viewers_stats_tbl <- render_gt({
-    write_viewers_stats_tbl(viewers_stats())
-  })
-  
-  output$viewers_ratings_plot <- renderPlot({
-    viewers_ratings_data() |> 
-      ggplot(aes(US_viewers, rating, color = n_votes)) +
-      geom_point(aes(size = n_votes)) +
-      scale_y_continuous(
-        breaks = seq(0, 10, 2), limits = c(0, 10), expand = expansion(c(0, 0))
-      ) +
-      scale_color_viridis_c(
-        direction = -1, guide = "legend", labels = ~fmt_value(., 0)
-      ) +
-      scale_size_area(labels = ~fmt_value(., 0)) +
-      guides(
-        color = guide_legend(reverse = TRUE),
-        size = guide_legend(reverse = TRUE)
-      ) +
-      labs(
-        x = "Number of US Viewers (in Millions)",
-        y = "Rating",
-        color = "Number of Votes",
-        size = "Number of Votes"
-      ) +
-      gg_theme
-  })
-  
-  output$cor_viewers_ratings <- render_gt({
-    
-    map2(
-      list(episodes2()$US_viewers, episodes2()$US_viewers, ratings()$n_votes),
-      list(ratings()$n_votes,      ratings()$rating,       ratings()$rating),
-      \(x, y) {cor.test(x, y) |> broom::tidy()}
-    ) |> 
-      list_rbind() |> 
-      mutate(Variables = c(
-        "US viewers and number of votes",
-        "US viewers and episode ratings", 
-        "Number of votes and episode ratings"
-      )) |> 
-      relocate(Variables) |> 
-      select(Variables, estimate, p.value, starts_with("conf")) |> 
-      rename(
-        Estimate = estimate, p = p.value,
-        `95% CI LL` = conf.low, `95% CI UL` = conf.high
-      ) |> 
-      mutate(p = p |> format_p(name = NULL)) |> 
-      gt() |> 
-      fmt_number(c(Estimate, starts_with("95"))) |> 
-      cols_align("right", "p") |> 
-      opt_interactive(use_sorting = TRUE, use_pagination = FALSE)
     
   })
   
@@ -956,7 +911,7 @@ server <- function(input, output, session) {
 
 ## ratings ----------------------------------------------------------------
   
-  output$ratings <- render_gt(
+  output$ratings <- render_gt({
     ratings() |> 
       rename(average_rating = rating, number_of_votes = n_votes) |> 
       clean_col_names() |> 
@@ -977,7 +932,7 @@ server <- function(input, output, session) {
         use_page_size_select = TRUE,
         page_size_values = c(5, seq(10, 40, 10))
       )
-  )
+  })
   
   min_rating  <- reactive(ratings()$rating |> min())
   max_rating  <- reactive(ratings()$rating |> max())
@@ -1043,21 +998,7 @@ server <- function(input, output, session) {
     )
   })
   
-  top6_word_ratings_data <- reactive({
-    counts <- top6_data() |> 
-      group_by(sp4, season, episode) |> 
-      count() |> 
-      ungroup()
-    totals <- top6_data() |> 
-      group_by(season, episode) |> 
-      count() |> 
-      ungroup() |> 
-      rename(episode_total = n)
-    counts |> 
-      left_join(totals, join_by(season, episode)) |> 
-      mutate(prop = n / episode_total) |> 
-      left_join(ratings() |> select(-title), join_by(season, episode))
-    })
+  
   
   lm1 <- reactive(lm(rating ~ prop + sp4, data = top6_word_ratings_data()))
   lm2 <- reactive(lm(rating ~ prop * sp4, data = top6_word_ratings_data()))
@@ -1078,28 +1019,69 @@ server <- function(input, output, session) {
       opt_interactive(page_size_default = 12)
   )
   
-  output$anova <- renderPrint({
-    
-    cor.test(top6_word_ratings_data()$prop, top6_word_ratings_data()$rating) |> 
-      print()
-    
-    map(top6() |> pull(last_name) |> set_names(), \(x) {
-      
-      data <- top6_word_ratings_data() |> 
-        filter(sp4 == x)
-      
-        cor.test(data$prop, data$rating) |> 
-          broom::tidy()
-      
-    }) |> 
-      list_rbind(names_to = "sp4")
-    
-  })
-  
   write_words_rating_lm_tbl(input, output, top6_word_ratings_data()) 
   
   output$words_rating_plot <- renderPlot({
     draw_words_rating_plot(top6_word_ratings_data())
+  })
+  
+  output$viewers_stats_plot <- renderPlot({
+    draw_viewers_stats_plot(viewers_stats())
+  })
+  
+  output$viewers_stats_tbl <- render_gt({
+    write_viewers_stats_tbl(viewers_stats())
+  })
+  
+  output$viewers_ratings_plot <- renderPlot({
+    viewers_ratings_data() |> 
+      ggplot(aes(US_viewers, rating, color = n_votes)) +
+      geom_point(aes(size = n_votes)) +
+      scale_y_continuous(
+        breaks = seq(0, 10, 2), limits = c(0, 10), expand = expansion(c(0, 0))
+      ) +
+      scale_color_viridis_c(
+        direction = -1, guide = "legend", labels = ~fmt_value(., 0)
+      ) +
+      scale_size_area(labels = ~fmt_value(., 0)) +
+      guides(
+        color = guide_legend(reverse = TRUE),
+        size = guide_legend(reverse = TRUE)
+      ) +
+      labs(
+        x = "Number of US Viewers (in Millions)",
+        y = "Rating",
+        color = "Number of Votes",
+        size = "Number of Votes"
+      ) +
+      gg_theme
+  })
+  
+  output$cor_viewers_ratings <- render_gt({
+    
+    map2(
+      list(episodes2()$US_viewers, episodes2()$US_viewers, ratings()$n_votes),
+      list(ratings()$n_votes,      ratings()$rating,       ratings()$rating),
+      \(x, y) {cor.test(x, y) |> broom::tidy()}
+    ) |> 
+      list_rbind() |> 
+      mutate(Variables = c(
+        "US viewers and number of votes",
+        "US viewers and episode ratings", 
+        "Number of votes and episode ratings"
+      )) |> 
+      relocate(Variables) |> 
+      select(Variables, estimate, p.value, starts_with("conf")) |> 
+      rename(
+        Estimate = estimate, p = p.value,
+        `95% CI LL` = conf.low, `95% CI UL` = conf.high
+      ) |> 
+      mutate(p = p |> format_p(name = NULL)) |> 
+      gt() |> 
+      fmt_number(c(Estimate, starts_with("95"))) |> 
+      cols_align("right", "p") |> 
+      opt_interactive(use_sorting = TRUE, use_pagination = FALSE)
+    
   })
   
 }

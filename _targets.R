@@ -217,6 +217,10 @@ list(
       transcripts |>
         read_parquet() |>
         run_cleaning_pipe(char_lookup = lookup_chars) |>
+        left_join(
+          episodes_table |> read_parquet() |> select(-title),
+          join_by(season, episode)
+        ) |> 
         write_parquet("data/df_raw.parquet")
       "data/df_raw.parquet"
     },
@@ -228,6 +232,10 @@ list(
       transcripts |>
         read_parquet() |>
         run_cleaning_pipe(clean = TRUE, char_lookup = lookup_chars) |>
+        left_join(
+          episodes_table |> read_parquet() |> select(-title),
+          join_by(season, episode)
+        ) |> 
         write_parquet("data/df_clean.parquet")
       "data/df_clean.parquet"
     },

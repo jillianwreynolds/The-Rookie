@@ -58,6 +58,12 @@ about_data_cards <- list(
   ratings = card(
     card_header("Episode Ratings", class = "bg-secondary"),
     p("Episode rating data comes from IMDb data downloaded on July 31, 2026 from", tags$a(href="https://datasets.imdbws.com", "https://datasets.imdbws.com", .noWS = "after", target = "_blank"), ".")
+  ),
+  viewers = card(
+    card_header("US Viewers", class = "bg-secondary"),
+    p(
+      "Numbers of US viewers (counted in millions) were scraped from", em("The Rookie", .noWS = "after"),"'s", tags$a(href="https://en.wikipedia.org/wiki/List_of_The_Rookie_episodes", "list of episodes", target = "_blank"), "Wikipedia page.", .noWS = "after"
+    )
   )
 )
 
@@ -66,7 +72,8 @@ about_data <- accordion_panel(
   layout_column_wrap(
     about_data_cards$transcripts,
     about_data_cards$characters,
-    about_data_cards$ratings
+    about_data_cards$ratings,
+    about_data_cards$viewers
   )
 )
 
@@ -102,6 +109,7 @@ about_methodology_cards <- list(
       - shinyjs
       - nanoparquet
       - insight
+      - gt
       - reactable
       - Plotly
     ")
@@ -121,7 +129,6 @@ about_methodology_cards <- list(
         - ggplot2
       - targets
       - arrow
-      - gt
       - patchwork
     ")
   ),

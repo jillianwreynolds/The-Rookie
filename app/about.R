@@ -5,7 +5,7 @@ about_project_cards <- list(
   project = card(
     card_header("About This Project", class = "bg-secondary"),
     p(
-      "This project uses HTML downloads of episode transcripts from ", tags$a(href="https://the-rookie.fandom.com/", "the-rookie.fandom.com", .noWS = "after", target = "_blank"), ". It uses various ", code("R"), " packages and functions to parse the HTML, extract information, and clean and analyze the data. The tables on this site were not a product of manual typing and counting or copying and pasting information from existing lists."
+      "This project uses HTML downloads of episode transcripts from ", tags$a(href="https://the-rookie.fandom.com/", "the-rookie.fandom.com", .noWS = "after", target = "_blank"), ". It uses various ", code("R"), " packages and functions to parse the HTML, extract information, and clean and analyze the data. The tables on this site, such as the Episode Directory, were not a product of manual typing and counting or copying and pasting information from existing lists."
     )
   ),
   status = card(
@@ -53,16 +53,16 @@ about_data_cards <- list(
   ),
   characters = card(
     card_header("Characters", class = "bg-secondary"),
-    p("Lists of characters (main, recurring, guest) were scraped from", em("The Rookie", .noWS = "after"), "'s", tags$a(href="https://en.wikipedia.org/wiki/The_Rookie", "Wikipedia", target = "_blank"), "page between September 10 and 14, 2026.", .noWS = "after")
+    p("Lists of characters (main, recurring, guest) were scraped from", em("The Rookie", .noWS = "after"), "'s main", tags$a(href="https://en.wikipedia.org/wiki/The_Rookie", "Wikipedia", target = "_blank"), "page between September 10 and 14, 2026.", .noWS = "after")
   ),
   ratings = card(
     card_header("Episode Ratings", class = "bg-secondary"),
-    p("Episode rating data comes from IMDb data downloaded on July 31, 2026 from", tags$a(href="https://datasets.imdbws.com", "https://datasets.imdbws.com", .noWS = "after", target = "_blank"), ".")
+    p("Episode rating data comes from",  tags$a(href="https://datasets.imdbws.com", "IMDb", target = "_blank"), "data downloaded on July 31, 2026.", .noWS = "after")
   ),
-  viewers = card(
-    card_header("US Viewers", class = "bg-secondary"),
+  ep_info = card(
+    card_header("Directors, Writers, and US Viewers", class = "bg-secondary"),
     p(
-      "Numbers of US viewers (counted in millions) were scraped from", em("The Rookie", .noWS = "after"),"'s", tags$a(href="https://en.wikipedia.org/wiki/List_of_The_Rookie_episodes", "list of episodes", target = "_blank"), "Wikipedia page.", .noWS = "after"
+      "Writers, directors, and numbers of US viewers (counted in millions) were scraped from", em("The Rookie", .noWS = "after"),"'s list of episodes", tags$a(href="https://en.wikipedia.org/wiki/List_of_The_Rookie_episodes", "Wikipedia", target = "_blank"), "page on November 28, 2026.", .noWS = "after"
     )
   )
 )
@@ -72,8 +72,8 @@ about_data <- accordion_panel(
   layout_column_wrap(
     about_data_cards$transcripts,
     about_data_cards$characters,
-    about_data_cards$ratings,
-    about_data_cards$viewers
+    about_data_cards$ep_info,
+    about_data_cards$ratings
   )
 )
 
@@ -137,6 +137,7 @@ about_methodology_cards <- list(
     markdown('
       - Dialogue that was recorded and replayed in an episode may be counted more than once. This includes lines from clips shown after "Previously on *The Rookie*..."
       - Most descriptions within a transcript were transcribed such that I was able to use punctuation or HTML code to mark descriptsions as description. Some descriptions were indistinguishable from dialogue, however. I manually coded many descriptions as description rather than dialogue, but it is possible I have not found all instances.
+      - Transcripts provide only an approximation of writers\' word choice because scripts may include uses of words that were not included in the aired episode.
      ')
   )
 )

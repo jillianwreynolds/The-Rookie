@@ -34,7 +34,8 @@ clean_col_names <- function(tbl, ...) {
           str_replace_all("_", " ") |> 
           str_to_title() |> 
           str_replace("(?<= )Of(?= )", "of") |> 
-          str_replace("(?<= )Per(?= )", "per")
+          str_replace("(?<= )Per(?= )", "per") |> 
+          str_replace("(?<= )In(?= )", "in")
       },
       ...
     )

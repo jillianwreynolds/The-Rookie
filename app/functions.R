@@ -79,3 +79,19 @@ fmt_value <- function(x, digits = 2, big_mark = ",", ...) {
   )
   
 }
+
+filter_rookie_boot <- function(data) {
+  
+  data |> 
+    filter(when_any(
+      str_detect(word, "rookie\'?s?\'?"),
+      str_detect(word, "^boot\'?s?\'?$")
+    )) |> 
+    mutate(word = fct_collapse(
+      word,
+      boot = c("boot", "boot's", "boots"),
+      rookie = c("rookie", "rookie's", "rookies"),
+      other_level = "other"
+    ))
+  
+}

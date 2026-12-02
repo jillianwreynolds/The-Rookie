@@ -1,5 +1,3 @@
-# plots -------------------------------------------------------------------
-
 draw_ratings_stats_plot <- function(data) { 
   data |> 
     pivot_longer(2:last_col(), names_to = "stat", values_to = "value") |> 
@@ -30,6 +28,7 @@ draw_ratings_stats_plot <- function(data) {
     coord_cartesian(ylim = c(0, 10)) +
     gg_theme
 }
+
 write_ratings_stats_tbl <- function(data) {
   
   data |> 

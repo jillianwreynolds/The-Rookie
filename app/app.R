@@ -19,7 +19,7 @@ list(
   "rookie_boot.R",
   "median_season_ratings.R",
   "about.R",
-  "write_words_by_chars_tbl.R",
+  "server-characters.R",
   "draw_chars_gender_plot.R",
   "top6_stats.R",
   "ratings.R",
@@ -143,6 +143,18 @@ cards_home <- list(
       ),
       gt_output("rookie_boot_writers_tbl")
     )
+  ),
+  episode_titles = card(
+    card_header(
+      "Word Frequencies in Episode Titles",
+      class = "bg-secondary",
+      tooltip(
+        bsicons::bs_icon("info-circle"),
+        markdown('This table uses `tidytext::stop_words` to exclude words in the "snowball" lexicon.'),
+        placement = "top"
+      )
+    ),
+    gt_output("episode_titles_tbl")
   )
 )
 
@@ -186,6 +198,11 @@ home_panel <- nav_panel(
     width = 1/2,
     cards_home$rookie_boot_writers,
     cards_home$directory
+  ),
+  layout_column_wrap(
+    width = 1/2,
+    card(class = "empty-card"),
+    cards_home$episode_titles
   )
 )
 
@@ -731,6 +748,68 @@ server <- function(input, output, session) {
   output$rookie_boot_writer_comp_plot <- renderPlot(
     draw_rookie_boot_writer_comp_plot(rookie_boot_writers_data())
   )
+  
+  output$episode_titles_tbl <- render_gt({
+    
+    tbl <- data()$episodes |> select(season, episode, title)
+    
+    # key_words <- c(
+    #   "love", "hate", "life", "death",
+    #   "light", "dark", "day", "night", "good", "bad", 
+    #   "heart", "blood", "crime", "fall", "fire"
+    # ) |> 
+    #   str_to_title() |> 
+    #   set_names()
+    # 
+    # counts <- key_words |>
+    #   map_int(\(x) {
+    #     sum(str_detect(tbl$title, regex(x, ignore_case = TRUE)))
+    #   }) %>% 
+    #   tibble(word = names(.), n = .) |> 
+    #   mutate(word = word)
+    # 
+    # titles <- key_words |>
+    #   map(\(x) {
+    #     tbl |> 
+    #       filter(str_detect(title, regex(x, ignore_case = TRUE))) |> 
+    #       titles_to_string() |> 
+    #       tibble(Titles = _)
+    #   }) %>%
+    #   list_rbind(names_to = "word")
+    # 
+    # out <- counts |> left_join(titles, join_by(word))
+    # 
+    # out |> 
+    #   rename(Word = word, Episodes = n) |> 
+    #   gt() |> 
+    #   cols_width(c(Word, Episodes) ~ px(100)) |> 
+    #   opt_interactive(use_sorting = TRUE, use_pagination = FALSE)
+    
+    tbl |> 
+      separate_longer_delim(title, " ") |> 
+      count(title, sort = TRUE) |> 
+      rename(word = title) |> 
+      mutate(word = word |> str_remove_all(",")) |> 
+      anti_join(
+        stop_words |> filter(lexicon == "snowball"),
+        join_by(word)
+      ) |> 
+      anti_join(
+        stop_words |> 
+          filter(lexicon == "snowball") |> 
+          mutate(word = word |> str_to_title()),
+        join_by(word)
+      ) |> 
+      gt() |>
+      opt_interactive(
+        use_sorting = TRUE,
+        use_search = TRUE,
+        use_page_size_select = TRUE,
+        page_size_values = c(5, seq(10, 40, 10)),
+        pagination_type = "jump"
+      )
+    
+  })
   
 # characters -------------------------------------------------------------
   

@@ -149,8 +149,9 @@ cards_home <- list(
       "Word Frequencies in Episode Titles",
       class = "bg-secondary",
       tooltip(
+        id = "tooltip",
         bsicons::bs_icon("info-circle"),
-        markdown('This table uses `tidytext::stop_words` to exclude words in the "snowball" lexicon.'),
+        HTML(glue('This table uses <code style="color: {yellow}">tidytext::stop_words</code> to exclude words in the "snowball" lexicon.')),
         placement = "top"
       )
     ),
@@ -220,7 +221,7 @@ cards_characters <- list(
       class = "bg-secondary",
       tooltip(
         bsicons::bs_icon("info-circle"),
-        "This table lists characters from *The Rookie*'s Wikipedia page, specifically those in the lists of main or recurring characters. Future analysis will focus on a subset of these characters.",
+        markdown("This table lists characters from *The Rookie*'s Wikipedia page, specifically those in the lists of main or recurring characters. Analysis will focus on a subset of these characters."),
         placement = "right"
       )
     ),
@@ -753,53 +754,21 @@ server <- function(input, output, session) {
     
     tbl <- data()$episodes |> select(season, episode, title)
     
-    # key_words <- c(
-    #   "love", "hate", "life", "death",
-    #   "light", "dark", "day", "night", "good", "bad", 
-    #   "heart", "blood", "crime", "fall", "fire"
-    # ) |> 
-    #   str_to_title() |> 
-    #   set_names()
-    # 
-    # counts <- key_words |>
-    #   map_int(\(x) {
-    #     sum(str_detect(tbl$title, regex(x, ignore_case = TRUE)))
-    #   }) %>% 
-    #   tibble(word = names(.), n = .) |> 
-    #   mutate(word = word)
-    # 
-    # titles <- key_words |>
-    #   map(\(x) {
-    #     tbl |> 
-    #       filter(str_detect(title, regex(x, ignore_case = TRUE))) |> 
-    #       titles_to_string() |> 
-    #       tibble(Titles = _)
-    #   }) %>%
-    #   list_rbind(names_to = "word")
-    # 
-    # out <- counts |> left_join(titles, join_by(word))
-    # 
-    # out |> 
-    #   rename(Word = word, Episodes = n) |> 
-    #   gt() |> 
-    #   cols_width(c(Word, Episodes) ~ px(100)) |> 
-    #   opt_interactive(use_sorting = TRUE, use_pagination = FALSE)
+    stop_words <- bind_rows(
+      stop_words |> filter(lexicon == "snowball"),
+      stop_words |> 
+        filter(lexicon == "snowball") |> 
+        mutate(word = word |> str_to_title())
+    )
     
     tbl |> 
       separate_longer_delim(title, " ") |> 
       count(title, sort = TRUE) |> 
       rename(word = title) |> 
       mutate(word = word |> str_remove_all(",")) |> 
-      anti_join(
-        stop_words |> filter(lexicon == "snowball"),
-        join_by(word)
-      ) |> 
-      anti_join(
-        stop_words |> 
-          filter(lexicon == "snowball") |> 
-          mutate(word = word |> str_to_title()),
-        join_by(word)
-      ) |> 
+      anti_join(stop_words, join_by(word)) |> 
+      rename(episode_titles = n) |> 
+      clean_col_names() |> 
       gt() |>
       opt_interactive(
         use_sorting = TRUE,

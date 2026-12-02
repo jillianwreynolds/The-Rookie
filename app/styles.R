@@ -53,10 +53,16 @@ nav_card_css <- glue(
 
 value_box_css <- glue(
   "
+  .bslib-value-box {
+  color: {{dark_teal}} !important;
+  }
   .vb-yellow {
     background-color: {{yellow2}} !important;
-    color: {{dark_teal}}!important;
   }
+  .vb-teal2 {
+    background-color: {{teal2}} !important;
+  }
+  /* VALUE FIRST */
   .value-first .value-box-area {
     display: flex;
     flex-direction: column;
@@ -67,12 +73,6 @@ value_box_css <- glue(
   }
   .value-first .value-box-title {
     order: 0;
-  }
-  .median_season_ratings .value-box-grid {
-    background-color: {{teal2}};
-  }
-  #n_episodes_vb .value-box-grid {
-    background-color: {{yellow2}};
   }
   ",
   .open = "{{",

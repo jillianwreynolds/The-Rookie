@@ -31,6 +31,20 @@ nav_card_css <- glue(
     background-color: {{dark_teal}};
     --bs-nav-pills-link-active-color: white;
   }
+  .navset_navset_card .card-header {
+    background: {{teal2}};
+    color: {{dark_teal}};
+  }
+  .navset_navset_card .card-header-pills .nav-link {
+    --bs-nav-link-color: {{dark_teal}};
+    --bs-nav-link-hover-color: {{teal}};
+    background-color: {{light_green}};
+  }
+  .navset_navset_card .card-header-pills .nav-link.active {
+    background-color: {{dark_teal}};
+    --bs-nav-pills-link-active-color: white;
+  }
+  
   ",
   .open = "{{",
   .close = "}}"

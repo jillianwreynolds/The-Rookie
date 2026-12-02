@@ -14,6 +14,7 @@ list(
   "styles.R",
   "functions.R",
   "top6_card.R",
+  "server-home.R",
   "viewers_stats.R",
   "viewers_ratings.R",
   "rookie_boot.R",
@@ -115,6 +116,7 @@ cards_home <- list(
       'The proportion of writers who use "boot" more than "rookie" varies from season to season.',
       navset_card_pill(
         title = "Comparing Writers Across Seasons",
+        full_screen = TRUE,
         nav_spacer(),
         nav_panel("Plot", plotOutput("rookie_boot_writer_comp_plot")),
         nav_panel(
@@ -164,47 +166,115 @@ cards_home <- list(
 
 home_vbs <- list(
   n_episodes = value_box(
-    id = "n_episodes_vb",
     glue("episodes across {n_seasons} seasons"),
     textOutput("n_episodes"),
     showcase = bsicons::bs_icon("camera-reels"),
-    # showcase_layout = "top right",
+    class = "value-first vb-yellow"
+  ),
+  ratings = median_season_ratings_UI("msr_home"),
+  n_rookie = value_box(
+    'uses of "rookie"',
+    textOutput("n_rookie"),
+    theme = value_box_theme(bg = "#22A88450"),
     class = "value-first"
   ),
-  ratings = median_season_ratings_UI("msr_home")
+  n_boot = value_box(
+    'uses of "boot"',
+    textOutput("n_boot"),
+    theme = value_box_theme(bg = "#44015450"),
+    class = "value-first"
+  ),
+  n_words = value_box(
+    "words (approximately) in the series",
+    textOutput("n_words"),
+    # showcase = bsicons::bs_icon("alphabet"),
+    theme = value_box_theme(bg = medium_orange2, fg = dark_teal),
+    class = "value-first"
+  ),
+  n_writers = value_box(
+    "writers and writing teams",
+    textOutput("n_writers"),
+    # showcase = bsicons::bs_icon("alphabet"),
+    theme = value_box_theme(bg = light_green, fg = dark_teal),
+    class = "value-first"
+  )
 )
 
 ### nav_panel -------------------------------------------------------------
+
+row1_layouts <- list(
+  "stats_6" = layout_column_wrap(
+    fillable = FALSE,
+    cards_home$series_stats,
+    layout_column_wrap(
+      width = 1/3,
+      home_vbs$n_episodes,
+      home_vbs$ratings,
+      top6_UI("top6_home"),
+      home_vbs$n_boot,
+      home_vbs$n_rookie,
+      home_vbs$n_words
+    ),
+    style = css(grid_template_columns = "2fr 3fr")
+  ),
+  "6_stats" = layout_column_wrap(
+    fillable = FALSE,
+    layout_column_wrap(
+      width = 1/3,
+      home_vbs$n_episodes,
+      home_vbs$ratings,
+      top6_UI("top6_home"),
+      home_vbs$n_boot,
+      home_vbs$n_rookie,
+      home_vbs$n_words
+    ),
+    cards_home$series_stats,
+    style = css(grid_template_columns = "3fr 2fr")
+  ),
+  "2_stats_4" = layout_column_wrap(
+    layout_column_wrap(
+      width = 1,
+      home_vbs$n_episodes,
+      home_vbs$ratings
+    ),
+    cards_home$series_stats,
+    layout_column_wrap(
+      home_vbs$n_words,
+      top6_UI("top6_home"),
+      home_vbs$n_boot,
+      home_vbs$n_rookie
+    ),
+    style = css(grid_template_columns = "1fr 2fr 2fr")
+  ),
+  "4_stats_2" = layout_column_wrap(
+    layout_column_wrap(
+      home_vbs$n_words,
+      top6_UI("top6_home"),
+      home_vbs$n_boot,
+      home_vbs$n_rookie
+    ),
+    cards_home$series_stats,
+    layout_column_wrap(
+      width = 1,
+      home_vbs$n_episodes,
+      home_vbs$ratings
+    ),
+    style = css(grid_template_columns = "2fr 2fr 1fr")
+  )
+)
 
 home_panel <- nav_panel(
   useShinyjs(), # triggers warning about expected contents of nav containers
   title = "Home",
   p("By Jillian W. Reynolds", style = "font-size:22px"),
-  gt_output("words_rating_mod_tbl"),
-  layout_column_wrap(
-    layout_column_wrap(
-      cards_home$series_stats,
-      layout_column_wrap(width = 1, home_vbs$n_episodes, home_vbs$ratings),
-      top6_UI("top6_home"),
-      # style = css(grid_template_columns = "4fr 1fr 1fr")
-    ),
-    fillable = FALSE
-  ),
+  row1_layouts[[1]],
   layout_column_wrap(
     width = 1/2,
     cards_home$rookie_boot,
     cards_home$US_viewers,
-    # style = css(grid_template_columns = "1fr 2fr 1fr")
-  ),
-  layout_column_wrap(
-    width = 1/2,
     cards_home$rookie_boot_writers,
+    cards_home$episode_titles,
     cards_home$directory
-  ),
-  layout_column_wrap(
-    width = 1/2,
-    card(class = "empty-card"),
-    cards_home$episode_titles
   )
 )
 
@@ -674,43 +744,13 @@ server <- function(input, output, session) {
   
   observeEvent(input$reset_season_filter, reset("filter_season"))
   
-  output$episodes <- render_gt({
-    
-    tbl <- data()$episodes |> 
-      select(season, episode, title)
-    
-    if (length(input$filter_season) > 0) {
-      tbl <- tbl |> filter(season %in% input$filter_season)
-    }
-    
-    tbl |> 
-      rename_with(str_to_title) |> 
-      gt() |> 
-      cols_width("Season" ~ px(100), "Episode" ~ px(100)) |> 
-      cols_align("center", 1:2) |> 
-      make_gt_interactive(search = TRUE)
-    
-  })
+  output$episodes <- render_gt(
+    write_episodes_tbl(input, output, data()$episodes)
+  )
   
-  output$series_stats <- render_gt({
-    
-    n_episodes <- n_episodes() |> rename(episodes = n)
-    n_words    <- n_words()    |> rename(words = n)
-    
-    left_join(n_episodes, n_words, join_by(season)) |> 
-      mutate(average = (words / episodes)) |> 
-      rename(`Average Words per Episode` = average) |> 
-      clean_col_names() |> 
-      gt() |> 
-      fmt_number(3, decimals = 0) |> 
-      fmt_number(4, decimals = 2) |> 
-      cols_align("center", 1:2) |> 
-      cols_width(
-        "Season" ~ px(100), "Episodes" ~ px(100), "Words" ~ px(100)
-      ) |> 
-      make_gt_interactive()
-    
-  })
+  output$series_stats <- render_gt(
+    write_series_stats_tbl(input, output, n_episodes, n_words)
+  )
   
   median_season_ratings_server("msr_home", ratings_stats)
   median_season_ratings_server("msr_ratings", ratings_stats)
@@ -767,6 +807,32 @@ server <- function(input, output, session) {
       make_gt_interactive(search = TRUE)
     
   })
+  
+  output$n_rookie <- renderText(
+    rookie_boot_data() |> 
+      filter(word == "rookie") |> 
+      summarise(sum = sum(n)) |> 
+      pull(sum)
+   )
+  
+  output$n_boot <- renderText(
+    rookie_boot_data() |> 
+      filter(word == "boot") |> 
+      summarise(sum = sum(n)) |> 
+      pull(sum)
+  )
+  
+  output$n_words <- renderText(
+    n_words() |> 
+      ungroup() |> 
+      summarise(sum = sum(n)) |> 
+      pull(sum) |> 
+      fmt_value(0)
+  )
+  
+  output$n_writers <- renderText(
+    data()$tokens1_raw |> distinct(teleplay) |> nrow()
+  )
   
 # characters -------------------------------------------------------------
   

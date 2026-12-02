@@ -19,13 +19,11 @@ list(
   "rookie_boot.R",
   "median_season_ratings.R",
   "about.R",
-  "draw_top6_plot.R",
   "write_words_by_chars_tbl.R",
   "draw_chars_gender_plot.R",
-  "write_top6_summary_stats_tbl.R",
+  "top6_stats.R",
   "ratings_animation.R",
-  "draw_ratings_stats_plot.R",
-  "write_ratings_stats_tbl.R",
+  "ratings_stats.R",
   "draw_best_worst_eps_speakers_plot.R",
   "words_rating.R"
 ) |> 
@@ -297,7 +295,7 @@ cards_ratings <- list(
       plotOutput("ratings_animation")
     ),
     nav_panel(
-      "Table", gt_output("ratings")
+      "Table", gt_output("ratings_tbl")
     )
   ),
   ratings_stats = navset_card_pill(
@@ -755,28 +753,6 @@ server <- function(input, output, session) {
 
 ## ratings ----------------------------------------------------------------
   
-  output$ratings <- render_gt({
-    ratings() |> 
-      rename(average_rating = rating, number_of_votes = n_votes) |> 
-      clean_col_names() |> 
-      gt() |> 
-      fmt_number("Average Rating", decimals = 1) |> 
-      fmt_number("Number of Votes", decimals = 0) |>
-      cols_width(
-        "Season"  ~ px(95),
-        "Episode" ~ px(95),
-        "Average Rating"  ~ px(135),
-        "Number of Votes" ~ px(145)
-      ) |> 
-      cols_align("center", 1:2) |> 
-      opt_interactive(
-        use_sorting = TRUE,
-        use_search = TRUE,
-        use_pagination = TRUE,
-        use_page_size_select = TRUE,
-        page_size_values = c(5, seq(10, 40, 10))
-      )
-  })
   
   min_rating  <- reactive(ratings()$rating |> min())
   max_rating  <- reactive(ratings()$rating |> max())
@@ -810,34 +786,15 @@ server <- function(input, output, session) {
       count(rating)
   )
   
-  output$ratings_plot <- renderPlot({
-    tbl <- ratings_dist() |> 
-      mutate(season = season |> as_factor())
-      
-    plot <- tbl |>   
-      ggplot(aes(season, rating, fill = season)) +
-      geom_violin() +
-      scale_fill_viridis_d() +
-      labs(x = "Season", y = "Rating", fill = "Season") +
-      gg_theme
-    
-    if (input$full_rating_scale) {
-      plot + scale_y_continuous(
-        breaks = seq(0, 10, 1),
-        minor_breaks = NULL,
-        limits = c(0, 10),
-        expand = expansion(c(0, 0))
-      )
-    } else {
-      plot
-    }
-    
-  })
-  
+  output$ratings_plot <- renderPlot(
+    draw_ratings_plot(input, output, ratings_dist())
+  )
   
   output$ratings_animation <- renderPlot(make_ratings_animation(
     input, output, ratings_dist(), min_rating, max_rating
   ))
+  
+  output$ratings_tbl <- render_gt(write_ratings_tbl(input, output, ratings()))
   
   output$best_worst_eps_speakers <- renderPlot({
     draw_best_worst_eps_speakers_plot(
@@ -852,32 +809,11 @@ server <- function(input, output, session) {
     draw_viewers_ratings_plot(viewers_ratings_data())
   )
   
-  output$viewers_ratings_cor <- render_gt({
-    
-    map2(
-      list(episodes2()$US_viewers, episodes2()$US_viewers, ratings()$n_votes),
-      list(ratings()$n_votes,      ratings()$rating,       ratings()$rating),
-      \(x, y) {cor.test(x, y) |> broom::tidy()}
-    ) |> 
-      list_rbind() |> 
-      mutate(Variables = c(
-        "US viewers and number of votes",
-        "US viewers and episode ratings", 
-        "Number of votes and episode ratings"
-      )) |> 
-      relocate(Variables) |> 
-      select(Variables, estimate, p.value, starts_with("conf")) |> 
-      rename(
-        Estimate = estimate, p = p.value,
-        `95% CI LL` = conf.low, `95% CI UL` = conf.high
-      ) |> 
-      mutate(p = p |> format_p(name = NULL)) |> 
-      gt() |> 
-      fmt_number(c(Estimate, starts_with("95"))) |> 
-      cols_align("right", "p") |> 
-      opt_interactive(use_sorting = TRUE, use_pagination = FALSE)
-    
-  })
+  output$viewers_ratings_cor <- render_gt(
+    get_viewers_ratings_cor(
+      episodes2()$US_viewers, ratings()$n_votes, ratings()$rating
+    )
+  )
 
 ## exp --------------------------------------------------------------------
   

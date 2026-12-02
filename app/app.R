@@ -103,7 +103,29 @@ cards_home <- list(
       gt_output("rookie_boot_tbl")
     )
   ),
-  US_viewers = viewers_stats_UI("viewers_stats_home")
+  US_viewers = viewers_stats_UI("viewers_stats_home"),
+  rookie_boot_writers = card(
+    card_header(
+      'Usage of the Terms "Rookie" and "Boot" by Writer',
+      class = "bg-secondary"
+    ),
+    layout_column_wrap(
+      # width = 1/2,
+      selectInput(
+        "rookie_boot_writers_filter_season",
+        "Filter by Season",
+        choices = 1:8,
+        multiple = TRUE
+      ),
+      checkboxGroupInput(
+        "rookie_boot_writers_filter_term",
+        "Filter by Term",
+        choices = c('"Boot"' = 1, '"Rookie"' = 2),
+      ),
+      uiOutput("rookie_boot_writers_filter_writer")
+    ),
+    gt_output("rookie_boot_writers_tbl")    
+  )
 )
 
 
@@ -144,6 +166,7 @@ home_panel <- nav_panel(
   ),
   layout_column_wrap(
     width = 1/2,
+    cards_home$rookie_boot_writers,
     cards_home$directory
   )
 )
@@ -542,16 +565,7 @@ server <- function(input, output, session) {
   rookie_boot_data <- reactive({
     data()$tokens1_raw |> 
       select(season, word) |> 
-      filter(when_any(
-        str_detect(word, "rookie\'?s?\'?"),
-        str_detect(word, "^boot\'?s?\'?$")
-      )) |> 
-      mutate(word = fct_collapse(
-        word,
-        boot = c("boot", "boot's", "boots"),
-        rookie = c("rookie", "rookie's", "rookies"),
-        other_level = "other"
-      )) |> 
+      filter_rookie_boot() |> 
       group_by(season, word) |> 
       count() |> 
       left_join(
@@ -615,7 +629,8 @@ server <- function(input, output, session) {
         use_sorting = TRUE,
         use_search = TRUE,
         use_page_size_select = TRUE,
-        page_size_values = c(5, seq(10, 40, 10))
+        page_size_values = c(5, seq(10, 40, 10)),
+        pagination_type = "jump"
       )
     
   })
@@ -686,21 +701,93 @@ server <- function(input, output, session) {
     
     tbl <- rookie_boot_data() |> 
       select(-number_of_episodes)
-      
+    
     if (input$rookie_boot_tbl_filter == "boot") {
       tbl <- tbl |> filter(word == "boot")
     }
-      
+    
+    if (input$rookie_boot_tbl_filter == "rookie") {
+      tbl <- tbl |> filter(word == "rookie")
+    }
+    
     tbl |> 
+      rename(term = word, number_of_uses = n, average_per_episode = mean) |> 
       clean_col_names() |> 
-      rename(number_of_uses = n, average_uses_per_episode = mean) |> 
       gt() |> 
-      fmt_number("Average Uses per Episode") |> 
+      fmt_number(last_col()) |> 
       cols_align("center", "Season") |> 
       opt_interactive(
         use_sorting = TRUE
       )
     
+  })
+  
+  output$rookie_boot_writers_filter_writer <- renderUI({
+    
+    writers <- data()$tokens1_raw |> 
+      distinct(teleplay) |> arrange(teleplay) |> pull(teleplay)
+    
+    selectInput(
+      "rookie_boot_writers_filter_writer",
+      "Filter by Writer(s)",
+      choices = writers,
+      multiple = TRUE
+    )
+    
+  })
+  
+  output$rookie_boot_writers_tbl <- render_gt({
+    
+    writers <- data()$tokens1_raw |>
+      distinct(season, episode, .keep_all = TRUE) |>
+      group_by(season) |>
+      count(teleplay) |> 
+      rename(n_episodes = n)
+    
+    tbl <- data()$tokens1_raw |>
+      filter_rookie_boot() |>
+      group_by(season, word) |>
+      count(teleplay, sort = TRUE) |>
+      rename(n_uses = n) |> 
+      left_join(writers, join_by(season, teleplay)) |>
+      ungroup() |> 
+      mutate(mean = n_uses / n_episodes) |> 
+      arrange(season, teleplay, word)
+    
+    if (when_all(
+      length(input$rookie_boot_writers_filter_season) > 0,
+      length(input$rookie_boot_writers_filter_season) != 8
+    )) {
+      tbl <- tbl |> 
+        filter(season %in% input$rookie_boot_writers_filter_season)
+    }
+    
+    if (length(input$rookie_boot_writers_filter_term) == 1) {
+      if (input$rookie_boot_writers_filter_term == 1) {
+        tbl <- tbl |> filter(word == "boot")
+      } else {
+        tbl <- tbl |> filter(word == "rookie")
+      }
+    }
+    
+    if (length(input$rookie_boot_writers_filter_writer) > 0) {
+      tbl <- tbl |> 
+        filter(teleplay %in% input$rookie_boot_writers_filter_writer)
+    }
+    
+    tbl |> 
+      rename(term = word, writer = teleplay, number_of_uses_in_season = n_uses, average_per_episode = mean) |> 
+      clean_col_names() |> 
+      rename(`Number of Episodes by Writer(s)` = `N Episodes`) |> 
+      gt() |>
+      fmt_number(last_col(), decimals = 2, drop_trailing_zeros = TRUE) |>
+      cols_align("center", 1) |> 
+      opt_interactive(
+        use_sorting = TRUE,
+        use_page_size_select = TRUE,
+        page_size_values = c(5, seq(10, 40, 10)),
+        pagination_type = "jump"
+      )
   })
   
 # characters -------------------------------------------------------------

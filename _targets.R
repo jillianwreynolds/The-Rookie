@@ -99,6 +99,29 @@ list(
     format = "file"
   ),
   
+  tar_target(
+    snowball_stopwords_parqeut,
+    {
+      bind_rows(
+        tidytext::stop_words |> filter(lexicon == "snowball"),
+        tidytext::stop_words |> 
+          filter(lexicon == "snowball") |> 
+          mutate(word = word |> str_to_title())
+      ) |> 
+        write_parquet("data/snowball_stopwords.parquet")
+      file.copy(
+        "data/snowball_stopwords.parquet",
+        "app/snowball_stopwords.parquet"
+      )
+      file.copy(
+        "data/snowball_stopwords.parquet",
+        "snowball_stopwords.parquet"
+      )
+      "data/snowball_stopwords.parquet"
+    },
+    format = "file"
+  ),
+  
   # Wikipedia cast and character lists
   tar_target(main_chars_wide, create_main_chars_wide(main_chars_parquet)),
   tar_target(main_chars_long, create_main_chars_long(main_chars_wide)),

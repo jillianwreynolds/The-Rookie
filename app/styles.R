@@ -198,6 +198,9 @@ tooltip_css <- glue(
     color: var(--bs-tooltip-color,#fff);
     background-color: {{dark_teal}};
   }
+  .tooltip code {
+  color: {{yellow}};
+  }
   "
   ,
   .open  = "{{",

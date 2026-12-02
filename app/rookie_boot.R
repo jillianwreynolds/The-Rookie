@@ -62,21 +62,7 @@ write_rookie_boot_tbl <- function(input, output, data) {
 
 write_rookie_boot_writers_tbl <- function(input, output, data) {
   
-  writers <- data |>
-    distinct(season, episode, .keep_all = TRUE) |>
-    group_by(season) |>
-    count(teleplay) |> 
-    rename(n_episodes = n)
-  
-  tbl <- data |>
-    filter_rookie_boot() |>
-    group_by(season, word) |>
-    count(teleplay, sort = TRUE) |>
-    rename(n_uses = n) |> 
-    left_join(writers, join_by(season, teleplay)) |>
-    ungroup() |> 
-    mutate(mean = n_uses / n_episodes) |> 
-    arrange(season, teleplay, word)
+  tbl <- data
   
   if (when_all(
     length(input$rookie_boot_writers_filter_season) > 0,
@@ -107,7 +93,7 @@ write_rookie_boot_writers_tbl <- function(input, output, data) {
       average_per_episode = mean
     ) |> 
     clean_col_names() |> 
-    rename(`Number of Episodes by Writer(s)` = `N Episodes`) |> 
+    rename(`Number of Episodes by Writer` = `N Episodes`) |> 
     gt() |>
     fmt_number(last_col(), decimals = 2, drop_trailing_zeros = TRUE) |>
     cols_align("center", 1) |> 
@@ -118,4 +104,65 @@ write_rookie_boot_writers_tbl <- function(input, output, data) {
       pagination_type = "jump"
     )
   
+}
+
+write_rookie_boot_writer_comp_tbl <- function(data) {
+  
+  tbl <- data |> 
+    select(season:n_uses) |>
+    pivot_wider(names_from = word, values_from = n_uses, values_fill = 0) |>
+    mutate(
+      more_boot = if_else(boot > rookie, 1, 0), 
+      more_rookie = if_else(boot < rookie, 1, 0),
+      equal = if_else(boot == rookie, 1, 0)
+    ) |> 
+    summarise(across(more_boot:last_col(), ~ sum(.)), .by = season) |> 
+    # mutate(total = more_boot + more_rookie + equal) |> 
+    rename_with(.cols = matches("_"), \(x) {
+      x |> str_replace("(?<=_)(.+)", str_c('"', "\\1", '"'))
+    }) |> 
+    rename(equal_usage = equal) |> 
+    clean_col_names()
+    
+  tbl |>   
+    gt() |> 
+    cols_align("center", 1) |> 
+    opt_interactive(use_sorting = TRUE, use_pagination = FALSE)
+  
+}
+
+draw_rookie_boot_writer_comp_plot <- function(data) {
+  
+  tbl <- data |> 
+    select(season:n_uses) |>
+    pivot_wider(names_from = word, values_from = n_uses, values_fill = 0) |>
+    mutate(
+      more_boot = if_else(boot > rookie, 1, 0), 
+      more_rookie = if_else(boot < rookie, 1, 0),
+      equal = if_else(boot == rookie, 1, 0)
+    ) |> 
+    summarise(across(more_boot:last_col(), ~ sum(.)), .by = season) |> 
+    mutate(
+      total = more_boot + more_rookie + equal,
+      across(more_boot:equal, ~ . / total, .names = "{.col}_prop")
+    ) |> 
+    pivot_longer(ends_with("prop"), names_to = "col", values_to =  "value") |> 
+    mutate(
+      season = season |> as_factor(),
+      col = col |> 
+        str_remove("_prop") |> 
+        str_replace("(?<=more_)(.+)", str_c('"', "\\1", '"')) |> 
+        str_replace_all("_", " ") |> 
+        str_to_title() |> 
+        fct_relevel('More "Boot"', "Equal")
+    )
+  
+  tbl |> 
+    ggplot(aes(season, value, fill = col)) + 
+    geom_col() + 
+    scale_y_continuous(expand = expansion(c(0, 0))) +
+    # scale_fill_manual(values = c('More "Boot"' = ))
+    scale_fill_viridis_d(direction = -1) +
+    labs(x = "Season", y = "Proportion of Writers", fill = "Usage") +
+    gg_theme
 }

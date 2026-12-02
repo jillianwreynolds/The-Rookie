@@ -22,7 +22,7 @@ list(
   "write_words_by_chars_tbl.R",
   "draw_chars_gender_plot.R",
   "top6_stats.R",
-  "ratings_animation.R",
+  "ratings.R",
   "ratings_stats.R",
   "draw_best_worst_eps_speakers_plot.R",
   "words_rating.R"
@@ -107,27 +107,42 @@ cards_home <- list(
     )
   ),
   US_viewers = viewers_stats_UI("viewers_stats_home"),
-  rookie_boot_writers = card(
-    card_header(
-      'Usage of the Terms "Rookie" and "Boot" by Writer',
-      class = "bg-secondary"
+  rookie_boot_writers = navset_card_pill(
+    title = 'Usage of the Terms "Rookie" and "Boot" by Writer',
+    nav_spacer(),
+    nav_panel(
+      "Comparison",
+      'The proportion of writers who use "boot" more than "rookie" varies from season to season.',
+      navset_card_pill(
+        title = "Comparing Writers Across Seasons",
+        nav_spacer(),
+        nav_panel("Plot", plotOutput("rookie_boot_writer_comp_plot")),
+        nav_panel(
+          span("Table", tooltip(bsicons::bs_icon("info-circle"), "This table reports numbers, not proportions, of writers.")),
+          gt_output("rookie_boot_writer_comp_tbl")
+        )
+      ) |> 
+        tagAppendAttributes(class = "navset_navset_card")
     ),
-    layout_column_wrap(
-      # width = 1/2,
-      selectInput(
-        "rookie_boot_writers_filter_season",
-        "Filter by Season",
-        choices = 1:8,
-        multiple = TRUE
+    nav_panel(
+      "Table",
+      layout_column_wrap(
+        # width = 1/2,
+        selectInput(
+          "rookie_boot_writers_filter_season",
+          "Filter by Season",
+          choices = 1:8,
+          multiple = TRUE
+        ),
+        checkboxGroupInput(
+          "rookie_boot_writers_filter_term",
+          "Filter by Term",
+          choices = c('"Boot"' = 1, '"Rookie"' = 2),
+        ),
+        uiOutput("rookie_boot_writers_filter_writer")
       ),
-      checkboxGroupInput(
-        "rookie_boot_writers_filter_term",
-        "Filter by Term",
-        choices = c('"Boot"' = 1, '"Rookie"' = 2),
-      ),
-      uiOutput("rookie_boot_writers_filter_writer")
-    ),
-    gt_output("rookie_boot_writers_tbl")    
+      gt_output("rookie_boot_writers_tbl")
+    )
   )
 )
 
@@ -610,6 +625,26 @@ server <- function(input, output, session) {
       )
   })
   
+  rookie_boot_writers_data <- reactive({
+    
+    writers <- data()$tokens1_raw |>
+      distinct(season, episode, .keep_all = TRUE) |>
+      group_by(season) |>
+      count(teleplay) |> 
+      rename(n_episodes = n)
+    
+    data()$tokens1_raw |>
+      filter_rookie_boot() |>
+      group_by(season, word) |>
+      count(teleplay, sort = TRUE) |>
+      rename(n_uses = n) |> 
+      left_join(writers, join_by(season, teleplay)) |>
+      ungroup() |> 
+      mutate(mean = n_uses / n_episodes) |> 
+      arrange(season, teleplay, word)
+    
+  })
+  
 ## home -------------------------------------------------------------------
   
   observeEvent(input$reset_season_filter, reset("filter_season"))
@@ -678,7 +713,7 @@ server <- function(input, output, session) {
     
     selectInput(
       "rookie_boot_writers_filter_writer",
-      "Filter by Writer(s)",
+      "Filter by Writer",
       choices = writers,
       multiple = TRUE
     )
@@ -686,7 +721,15 @@ server <- function(input, output, session) {
   })
   
   output$rookie_boot_writers_tbl <- render_gt(
-    write_rookie_boot_writers_tbl(input, output, data()$tokens1_raw)
+    write_rookie_boot_writers_tbl(input, output, rookie_boot_writers_data())
+  )
+  
+  output$rookie_boot_writer_comp_tbl <- render_gt(
+    write_rookie_boot_writer_comp_tbl(rookie_boot_writers_data())
+  )
+  
+  output$rookie_boot_writer_comp_plot <- renderPlot(
+    draw_rookie_boot_writer_comp_plot(rookie_boot_writers_data())
   )
   
 # characters -------------------------------------------------------------

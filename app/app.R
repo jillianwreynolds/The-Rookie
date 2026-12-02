@@ -444,24 +444,30 @@ server <- function(input, output, session) {
     withProgress(
       {
         tbl_episodes = nanoparquet::read_parquet("transcripts_parquet.parquet")
-        incProgress(1 / 12)
+        incProgress(1 / 13)
         tbl_chars = nanoparquet::read_parquet("characters_parquet.parquet")
-        incProgress(1 / 12)
+        incProgress(1 / 13)
         tbl_chars_long = nanoparquet::read_parquet("characters_long.parquet")
-        incProgress(1 / 12)
+        incProgress(1 / 13)
         tbl_ratings = nanoparquet::read_parquet("episode_ratings.parquet")
-        incProgress(1 / 12)
+        incProgress(1 / 13)
         tbl_episodes2 = nanoparquet::read_parquet("episodes_table.parquet")
-        incProgress(1/ 12)
+        incProgress(1/ 13)
         tbl_tokens1_raw = nanoparquet::read_parquet("tokens1_raw.parquet")
-        incProgress(7 / 12)
+        incProgress(7 / 13)
+        tbl_snowball_stopwords = nanoparquet::read_parquet(
+          "snowball_stopwords.parquet"
+        )
+        incProgress(1/ 13)
+        
         list(
           episodes        = tbl_episodes,
           characters      = tbl_chars,
           characters_long = tbl_chars_long,
           ratings         = tbl_ratings,
           episodes2       = tbl_episodes2,
-          tokens1_raw     = tbl_tokens1_raw
+          tokens1_raw     = tbl_tokens1_raw,
+          snowball_stopwords = tbl_snowball_stopwords
         )
       },
       message = "Loading data...",
@@ -754,19 +760,12 @@ server <- function(input, output, session) {
     
     tbl <- data()$episodes |> select(season, episode, title)
     
-    stop_words <- bind_rows(
-      stop_words |> filter(lexicon == "snowball"),
-      stop_words |> 
-        filter(lexicon == "snowball") |> 
-        mutate(word = word |> str_to_title())
-    )
-    
     tbl |> 
       separate_longer_delim(title, " ") |> 
       count(title, sort = TRUE) |> 
       rename(word = title) |> 
       mutate(word = word |> str_remove_all(",")) |> 
-      anti_join(stop_words, join_by(word)) |> 
+      anti_join(data()$snowball_stopwords, join_by(word)) |> 
       rename(episode_titles = n) |> 
       clean_col_names() |> 
       gt() |>

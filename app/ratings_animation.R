@@ -1,4 +1,31 @@
-make_ratings_animation <- function(input, output, data, min_rating, max_rating) {
+draw_ratings_plot <- function(input, output, data) {
+  
+  tbl <- data |> 
+    mutate(season = season |> as_factor())
+  
+  plot <- tbl |>   
+    ggplot(aes(season, rating, fill = season)) +
+    geom_violin() +
+    scale_fill_viridis_d() +
+    labs(x = "Season", y = "Rating", fill = "Season") +
+    gg_theme
+  
+  if (input$full_rating_scale) {
+    plot + scale_y_continuous(
+      breaks = seq(0, 10, 1),
+      minor_breaks = NULL,
+      limits = c(0, 10),
+      expand = expansion(c(0, 0))
+    )
+  } else {
+    plot
+  }
+  
+}
+
+make_ratings_animation <- function(
+    input, output, data, min_rating, max_rating
+) {
   
   data <- data |> mutate(season = season |> as_factor())
   
@@ -44,5 +71,31 @@ make_ratings_animation <- function(input, output, data, min_rating, max_rating) 
   }
   
   plot
+  
+}
+
+write_ratings_tbl <- function(input, output, data) {
+  
+  data |> 
+    rename(average_rating = rating, number_of_votes = n_votes) |> 
+    clean_col_names() |> 
+    gt() |> 
+    fmt_number("Average Rating", decimals = 1) |> 
+    fmt_number("Number of Votes", decimals = 0) |>
+    cols_width(
+      "Season"  ~ px(95),
+      "Episode" ~ px(95),
+      "Average Rating"  ~ px(135),
+      "Number of Votes" ~ px(145)
+    ) |> 
+    cols_align("center", 1:2) |> 
+    opt_interactive(
+      use_sorting = TRUE,
+      use_search = TRUE,
+      use_pagination = TRUE,
+      use_page_size_select = TRUE,
+      page_size_values = c(5, seq(10, 40, 10)),
+      pagination_type = "jump"
+    )
   
 }

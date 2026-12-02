@@ -97,3 +97,42 @@ filter_rookie_boot <- function(data) {
     filter_out(word == "other")
   
 }
+
+#' Wrapper for `gt::opt_interactive()`
+#'
+#' @param data 
+#' @param search Logical value to pass to `use_search`.
+#' @param page_size_select Logical value to pass to `use_page_size_select`.
+#' @param page_sizes A numeric vector to pass to `page_size_values`.
+#' @param pagination_type String to pass to `pagination_type`.
+#' @param highlight Logical value to pass to `use_highlight`.
+#' @param ... Other arguments to pass to `gt::opt_interactive()`
+#'
+#' @returns
+#' @export
+#'
+#' @examples
+#' tibble(tibble(x = 1:15, y = LETTERS[1:15])) |> 
+#'   gt() |> 
+#'   make_gt_interactive(search = TRUE)
+make_gt_interactive <- function(
+    data,
+    search           = FALSE,
+    page_size_select = TRUE,
+    page_sizes       = c(5, seq(10, 40, 10)),
+    pagination_type  = "jump",
+    highlight        = TRUE,
+    ...  
+) {
+  
+  opt_interactive(
+    data                 = data,
+    use_search           = search,
+    use_highlight        = TRUE,
+    use_page_size_select = page_size_select,
+    page_size_values     = page_sizes,
+    pagination_type      = pagination_type,
+    ...
+  )
+  
+}

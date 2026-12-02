@@ -7,9 +7,9 @@ rookie_theme <- bs_theme(
   secondary = teal
 ) |>
   bs_add_variables(
-    "headings-color"     = dark_teal,
-    "link-color"         = teal,
-    "code-color"         = code_color
+    "headings-color" = dark_teal,
+    "link-color"     = teal,
+    "code-color"     = code_color
   )
 
 # ggplot ------------------------------------------------------------------
@@ -22,7 +22,8 @@ gg_theme <- theme_light() +
     legend.text  = element_text(size = 13)
   )
 
-## plotly
+
+# plotly ------------------------------------------------------------------
 
 plotly_layout <- function(p, ...) {
   

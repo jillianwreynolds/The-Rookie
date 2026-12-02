@@ -1,3 +1,19 @@
+#' Remove paragraph tags from `markdown()` text
+#'
+#' Passes text to `shiny::markdown()`, removes the paragraph tags (which cause white space in a tooltip), and passes the resulting text to `HTML()`. Note: this function removes only the first paragraph tag and only the last paragraph tag, which may be problematic if `text` includes more than one paragraph.
+#' @param text 
+#'
+#' @returns
+#' @export
+#'
+#' @examples
+#' inline_markdown("*Here* is some **markdown**.")
+inline_markdown <- function(text) {
+  
+  text |> markdown() |> str_remove("^<p>") |> str_remove("</p>$") |> HTML()
+  
+}
+
 #' Get column of episode titles as a string
 #'
 #' Cleans episode title column, pulls the columm, and flattens the vector into a string.

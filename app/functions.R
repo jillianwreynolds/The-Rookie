@@ -102,34 +102,58 @@ filter_rookie_boot <- function(data) {
 #'
 #' @param data 
 #' @param search Logical value to pass to `use_search`.
+#' @param pages Logical value to pass to `use_pagination`.
 #' @param page_size_select Logical value to pass to `use_page_size_select`.
 #' @param page_sizes A numeric vector to pass to `page_size_values`.
-#' @param pagination_type String to pass to `pagination_type`.
+#' @param pagination_type If `NULL`, the default, `opt_interactive` will use `pagination_type = "jump"` if the `gt` table is more than 60 rows and `pagination_type = "numbers` otherwise. Alternatively, provide a string to pass to `pagination_type`.
 #' @param highlight Logical value to pass to `use_highlight`.
-#' @param ... Other arguments to pass to `gt::opt_interactive()`
+#' @param ... Other arguments to pass to `gt::opt_interactive()`.
 #'
 #' @returns
 #' @export
 #'
 #' @examples
-#' tibble(tibble(x = 1:15, y = LETTERS[1:15])) |> 
+#' tibble(x = 1:15, y = LETTERS[1:15]) |> 
 #'   gt() |> 
 #'   make_gt_interactive(search = TRUE)
 make_gt_interactive <- function(
     data,
-    search           = FALSE,
-    page_size_select = TRUE,
-    page_sizes       = c(5, seq(10, 40, 10)),
-    pagination_type  = "jump",
-    highlight        = TRUE,
+    search            = FALSE,
+    pagination        = NULL,
+    page_size_select  = TRUE,
+    page_size_default = 10,
+    page_sizes        = c(5, seq(10, 40, 10)),
+    pagination_type   = NULL,
+    highlight         = TRUE,
     ...  
 ) {
+  
+  n_rows <- data[["_data"]] |> nrow()
+  
+  if (is.null(pagination)) {
+    if (n_rows <= page_size_default) {
+      pagination <- FALSE
+    } else {
+      pagination <- TRUE
+    }
+  }
+  
+  if (is.null(pagination_type)) {
+    n_rows <- data[["_data"]] |> nrow()
+    if (n_rows > 60) {
+      pagination_type <- "jump"
+    } else {
+      pagination_type <- "numbers"
+    }
+  }
   
   opt_interactive(
     data                 = data,
     use_search           = search,
-    use_highlight        = TRUE,
+    use_highlight        = highlight,
+    use_pagination       = pagination,
     use_page_size_select = page_size_select,
+    page_size_default    = page_size_default,
     page_size_values     = page_sizes,
     pagination_type      = pagination_type,
     ...

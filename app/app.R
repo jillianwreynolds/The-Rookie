@@ -15,10 +15,15 @@ list(
   "functions.R",
   "top6_card.R",
   "viewers_stats.R",
+  "viewers_ratings.R",
+  "rookie_boot.R",
   "median_season_ratings.R",
   "about.R",
+  "draw_top6_plot.R",
+  "write_words_by_chars_tbl.R",
   "draw_chars_gender_plot.R",
   "write_top6_summary_stats_tbl.R",
+  "ratings_animation.R",
   "draw_ratings_stats_plot.R",
   "write_ratings_stats_tbl.R",
   "draw_best_worst_eps_speakers_plot.R",
@@ -322,7 +327,7 @@ cards_ratings <- list(
         placement = "top"
       )),
       markdown('`cor.test` with `method = "pearson"`, `alternative = "two-sided"`, and 95% confidence interval'),
-      gt_output("cor_viewers_ratings")
+      gt_output("viewers_ratings_cor")
     )
   ),
   US_viewers = viewers_stats_UI("viewers_stats_ER")
@@ -660,67 +665,13 @@ server <- function(input, output, session) {
   
   output$n_episodes <- renderText(data()$episodes |> nrow())
   
-  output$rookie_boot_plot <- renderPlot({
-    
-    plot <- rookie_boot_data() |> 
-      ggplot(aes(x = season,fill = word)) +
-      scale_x_continuous(breaks = 1:n_seasons) +
-      scale_y_continuous(expand = expansion(c(0, 0.05))) +
-      scale_fill_viridis_d(
-        end = 0.6, labels = \(x) str_c('"', str_to_title(x), '"')
-      ) +
-      labs(x = "Season", fill = "Term")
-    
-    if (input$rookie_boot_plot_stat == "n") {
-      plot <- plot + 
-        geom_col(aes(y = n), position = "dodge") +
-        geom_text(
-          aes(y = n, label = n),
-          position = position_dodge(0.9),
-          vjust = -0.3,
-          size = 13, size.unit = "pt"
-        ) +
-        labs(y = "Number of Uses")
-    } else {
-      plot <- plot + 
-        geom_col(aes(y = mean), position = "dodge") +
-        geom_text(
-          aes(y = mean, label = mean |> fmt_value()),
-          position = position_dodge(0.9),
-          vjust = -0.3,
-          size = 13, size.unit = "pt"
-        ) +
-        labs(y = "Average Uses per Episode")
-    }
-    
-    plot + gg_theme + theme(legend.position = "right")
-    
-  })
+  output$rookie_boot_plot <- renderPlot(
+    draw_rookie_boot_plot(input, output, rookie_boot_data(), n_seasons)
+  )
   
-  output$rookie_boot_tbl <- render_gt({
-    
-    tbl <- rookie_boot_data() |> 
-      select(-number_of_episodes)
-    
-    if (input$rookie_boot_tbl_filter == "boot") {
-      tbl <- tbl |> filter(word == "boot")
-    }
-    
-    if (input$rookie_boot_tbl_filter == "rookie") {
-      tbl <- tbl |> filter(word == "rookie")
-    }
-    
-    tbl |> 
-      rename(term = word, number_of_uses = n, average_per_episode = mean) |> 
-      clean_col_names() |> 
-      gt() |> 
-      fmt_number(last_col()) |> 
-      cols_align("center", "Season") |> 
-      opt_interactive(
-        use_sorting = TRUE
-      )
-    
-  })
+  output$rookie_boot_tbl <- render_gt(
+    write_rookie_boot_tbl(input, output, rookie_boot_data())
+  )
   
   output$rookie_boot_writers_filter_writer <- renderUI({
     
@@ -736,59 +687,9 @@ server <- function(input, output, session) {
     
   })
   
-  output$rookie_boot_writers_tbl <- render_gt({
-    
-    writers <- data()$tokens1_raw |>
-      distinct(season, episode, .keep_all = TRUE) |>
-      group_by(season) |>
-      count(teleplay) |> 
-      rename(n_episodes = n)
-    
-    tbl <- data()$tokens1_raw |>
-      filter_rookie_boot() |>
-      group_by(season, word) |>
-      count(teleplay, sort = TRUE) |>
-      rename(n_uses = n) |> 
-      left_join(writers, join_by(season, teleplay)) |>
-      ungroup() |> 
-      mutate(mean = n_uses / n_episodes) |> 
-      arrange(season, teleplay, word)
-    
-    if (when_all(
-      length(input$rookie_boot_writers_filter_season) > 0,
-      length(input$rookie_boot_writers_filter_season) != 8
-    )) {
-      tbl <- tbl |> 
-        filter(season %in% input$rookie_boot_writers_filter_season)
-    }
-    
-    if (length(input$rookie_boot_writers_filter_term) == 1) {
-      if (input$rookie_boot_writers_filter_term == 1) {
-        tbl <- tbl |> filter(word == "boot")
-      } else {
-        tbl <- tbl |> filter(word == "rookie")
-      }
-    }
-    
-    if (length(input$rookie_boot_writers_filter_writer) > 0) {
-      tbl <- tbl |> 
-        filter(teleplay %in% input$rookie_boot_writers_filter_writer)
-    }
-    
-    tbl |> 
-      rename(term = word, writer = teleplay, number_of_uses_in_season = n_uses, average_per_episode = mean) |> 
-      clean_col_names() |> 
-      rename(`Number of Episodes by Writer(s)` = `N Episodes`) |> 
-      gt() |>
-      fmt_number(last_col(), decimals = 2, drop_trailing_zeros = TRUE) |>
-      cols_align("center", 1) |> 
-      opt_interactive(
-        use_sorting = TRUE,
-        use_page_size_select = TRUE,
-        page_size_values = c(5, seq(10, 40, 10)),
-        pagination_type = "jump"
-      )
-  })
+  output$rookie_boot_writers_tbl <- render_gt(
+    write_rookie_boot_writers_tbl(input, output, data()$tokens1_raw)
+  )
   
 # characters -------------------------------------------------------------
   
@@ -818,117 +719,11 @@ server <- function(input, output, session) {
     )
   })
   
-  output$words_by_chars <- render_gt({
-    
-    tbl <- data()$tokens1_raw |> 
-      filter(type == "dialogue") |> 
-      filter_characters("all") |> 
-      unite("character", c(sp3, sp4), remove = FALSE) |> 
-      clean_chars_col()
-    
-    if (length(input$char_select) > 0) {
-      tbl <- tbl |> filter(character %in% input$char_select)
-    }
-    
-    if (length(input$char_select) == 0) {
-      if (length(input$char_type_filter) == 1) {
-        if ("main" %in% input$char_type_filter) {
-          tbl <- tbl |> filter_characters("main")
-        }
-        if ("recurring" %in% input$char_type_filter) {
-          tbl <- tbl |> filter_characters("recurring")
-        }
-      }
-    }
-    
-    tbl <- tbl |> 
-      group_by(sp3, sp4) |> 
-      count(sort = TRUE) |> 
-      ungroup() |> 
-      mutate(across(
-        where(is.character),
-        \(x) x |> str_replace_all("_", " ") |> str_to_title()
-      )) |> 
-      rename("First Name" = sp3, "Last Name" = sp4, Words = n)
-    
-    tbl |> 
-      gt() |> 
-      fmt_number("Words", decimals = 0) |> 
-      opt_interactive(
-        use_sorting = TRUE,
-        use_search = TRUE,
-        use_page_size_select = TRUE,
-        page_size_values = c(seq(10, 40, 10), 54)
-      )
-    
-  })
+  output$words_by_chars <- render_gt(write_words_by_chars_tbl(
+      input, output, data()$tokens1_raw, filter_characters
+  ))
   
-  output$top6_plot <- renderPlotly({
-    
-    data <- top6_prop() |> 
-      mutate(
-        season = season |> as_factor(),
-        sp4 = sp4 |> str_to_title()
-      )
-
-    if (input$word_stat == "n") {
-      plot <- data |>
-        ggplot(aes(
-          season, n, group = sp4,
-          text = str_c(
-            sp4,
-            "\nSeason: ", season,
-            "\nWords: ", fmt_value(n, 0)
-          )
-        )) +
-        geom_line(
-          aes(y = n, color = fct_reorder2(sp4, season, n)),
-          linewidth = 0.625
-        ) +
-        scale_y_continuous(
-          labels = \(x) fmt_value(x, 0)
-        ) +
-        labs(y = "Number of Words")
-    }
-
-    if (input$word_stat == "prop") {
-      plot <- data |>
-        ggplot(aes(
-          season, prop, group = sp4,
-          text = str_c(
-            sp4,
-            "\nSeason ", season, 
-            "\n", format_percent(prop)
-          ))) +
-        geom_line(
-          aes(color = fct_reorder2(sp4, season, prop)),
-          linewidth = 0.625
-        ) +
-        labs(y = "Proportion of Words") +
-        coord_cartesian(ylim = c(0, NA)) +
-        scale_y_continuous(
-          expand = expansion(c(0, 0.05)), labels = \(x) format_percent(x, 0)
-        )
-    }
-
-    plot <- plot +
-      scale_color_viridis_d(end = 0.9) +
-      labs(
-        x = "Season",
-        color = "Character"
-      ) +
-      theme_light()
-      # gg_theme
-    
-    plot |> 
-      ggplotly(tooltip = "text") |>
-      config(displaylogo = FALSE, displayModeBar = FALSE) |>
-      plotly_layout(dragmode = FALSE) |>
-      htmlwidgets::onRender(
-        "function(el) { Plotly.restyle(el, {'line.width': 1.5}); }"
-      )
-    
-  })
+  output$top6_plot <- renderPlotly(draw_top6_plot(input, output, top6_prop()))
   
   # output$characters <- renderTable(data()$characters)
   
@@ -954,7 +749,7 @@ server <- function(input, output, session) {
     )
   })
   
-  write_top6_summary_stats_tbl(input, output, top6_data())
+  output$top6_stats <- write_top6_summary_stats_tbl(input, output, top6_data())
   
   # output$chars_vec <- renderText(chars_vec())
 
@@ -1039,7 +834,10 @@ server <- function(input, output, session) {
     
   })
   
-  source("ratings_animation.R", local = TRUE)
+  
+  output$ratings_animation <- renderPlot(make_ratings_animation(
+    input, output, ratings_dist(), min_rating, max_rating
+  ))
   
   output$best_worst_eps_speakers <- renderPlot({
     draw_best_worst_eps_speakers_plot(
@@ -1047,61 +845,14 @@ server <- function(input, output, session) {
     )
   })
   
-  
-  
-  lm1 <- reactive(lm(rating ~ prop + sp4, data = top6_word_ratings_data()))
-  lm2 <- reactive(lm(rating ~ prop * sp4, data = top6_word_ratings_data()))
-  
-  output$words_rating_1lm_tbl <- render_gt(
-    lm1() |> 
-      broom::tidy() |> 
-      gt() |> 
-      fmt_number() |> 
-      opt_interactive(page_size_default = 12)
-  )
-  
-  output$words_rating_mod_tbl <- render_gt(
-    lm2() |> 
-      broom::tidy() |> 
-      gt() |> 
-      fmt_number() |> 
-      opt_interactive(page_size_default = 12)
-  )
-  
-  write_words_rating_lm_tbl(input, output, top6_word_ratings_data()) 
-  
-  output$words_rating_plot <- renderPlot({
-    draw_words_rating_plot(top6_word_ratings_data())
-  })
-  
   viewers_stats_server("viewers_stats_home", viewers_stats)
   viewers_stats_server("viewers_stats_ER", viewers_stats)
   
-  output$viewers_ratings_plot <- renderPlot({
-    viewers_ratings_data() |> 
-      ggplot(aes(US_viewers, rating, color = n_votes)) +
-      geom_point(aes(size = n_votes)) +
-      scale_y_continuous(
-        breaks = seq(0, 10, 2), limits = c(0, 10), expand = expansion(c(0, 0))
-      ) +
-      scale_color_viridis_c(
-        direction = -1, guide = "legend", labels = ~fmt_value(., 0)
-      ) +
-      scale_size_area(labels = ~fmt_value(., 0)) +
-      guides(
-        color = guide_legend(reverse = TRUE),
-        size = guide_legend(reverse = TRUE)
-      ) +
-      labs(
-        x = "Number of US Viewers (in Millions)",
-        y = "Rating",
-        color = "Number of Votes",
-        size = "Number of Votes"
-      ) +
-      gg_theme
-  })
+  output$viewers_ratings_plot <- renderPlot(
+    draw_viewers_ratings_plot(viewers_ratings_data())
+  )
   
-  output$cor_viewers_ratings <- render_gt({
+  output$viewers_ratings_cor <- render_gt({
     
     map2(
       list(episodes2()$US_viewers, episodes2()$US_viewers, ratings()$n_votes),
@@ -1126,6 +877,33 @@ server <- function(input, output, session) {
       cols_align("right", "p") |> 
       opt_interactive(use_sorting = TRUE, use_pagination = FALSE)
     
+  })
+
+## exp --------------------------------------------------------------------
+  
+  lm1 <- reactive(lm(rating ~ prop + sp4, data = top6_word_ratings_data()))
+  lm2 <- reactive(lm(rating ~ prop * sp4, data = top6_word_ratings_data()))
+  
+  output$words_rating_1lm_tbl <- render_gt(
+    lm1() |> 
+      broom::tidy() |> 
+      gt() |> 
+      fmt_number() |> 
+      opt_interactive(page_size_default = 12)
+  )
+  
+  output$words_rating_mod_tbl <- render_gt(
+    lm2() |> 
+      broom::tidy() |> 
+      gt() |> 
+      fmt_number() |> 
+      opt_interactive(page_size_default = 12)
+  )
+  
+  write_words_rating_lm_tbl(input, output, top6_word_ratings_data()) 
+  
+  output$words_rating_plot <- renderPlot({
+    draw_words_rating_plot(top6_word_ratings_data())
   })
   
 }

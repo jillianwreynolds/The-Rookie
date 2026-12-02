@@ -13,7 +13,6 @@ card_css <- glue(
   .close = "}}"
 )
 
-
 # nav card ----------------------------------------------------------------
 
 nav_card_css <- glue(
@@ -150,7 +149,6 @@ slider_css <- glue(
   .close = "}}"
 )
 
-
 # table -------------------------------------------------------------------
 
 table_css <- glue(
@@ -172,6 +170,36 @@ table_css <- glue(
     z-index: 2;
   }
   ",
+  .open  = "{{",
+  .close = "}}"
+)
+
+# tooltip -----------------------------------------------------------------
+
+tooltip_css <- glue(
+  "
+  .bs-tooltip-top .tooltip-arrow::before, 
+  .bs-tooltip-auto[data-popper-placement^=top] .tooltip-arrow::before {
+    border-top-color: {{dark_teal}};
+  }
+  .bs-tooltip-end .tooltip-arrow::before, 
+  .bs-tooltip-auto[data-popper-placement^=right] .tooltip-arrow::before {
+    border-right-color: {{dark_teal}};
+  }
+  .bs-tooltip-bottom .tooltip-arrow::before, 
+  .bs-tooltip-auto[data-popper-placement^=bottom] .tooltip-arrow::before {
+    border-bottom-color: {{dark_teal}};
+  }
+  .bs-tooltip-start .tooltip-arrow::before, 
+  .bs-tooltip-auto[data-popper-placement^=left] .tooltip-arrow::before {
+    border-left-color: {{dark_teal}};
+  }
+  .tooltip-inner {
+    color: var(--bs-tooltip-color,#fff);
+    background-color: {{dark_teal}};
+  }
+  "
+  ,
   .open  = "{{",
   .close = "}}"
 )
@@ -200,6 +228,7 @@ css <- str_c(
   button_css,
   slider_css,
   table_css,
+  tooltip_css,
   other_css,
   sep = "\n"
 )

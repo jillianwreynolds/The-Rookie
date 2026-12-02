@@ -93,6 +93,7 @@ filter_rookie_boot <- function(data) {
       boot = c("boot", "boot's", "boots"),
       rookie = c("rookie", "rookie's", "rookies"),
       other_level = "other"
-    ))
+    )) |> 
+    filter_out(word == "other")
   
 }

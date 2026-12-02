@@ -4,7 +4,7 @@ median_season_ratings_UI <- function(id) {
     title = "seasons with a median rating of 7.5 or higher",
     value = textOutput(NS(id, "seasons")),
     showcase = bsicons::bs_icon("star"),
-    class = "median_season_ratings value-first"
+    class = "value-first vb-teal2"
   )
   
 }

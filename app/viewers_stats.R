@@ -38,10 +38,7 @@ write_viewers_stats_tbl <- function(data) {
     fmt_number(2:last_col()) |> 
     cols_align("center", 1) |> 
     cols_label("Sd" ~ "SD") |> 
-    opt_interactive(
-      use_sorting = TRUE,
-      use_pagination = FALSE
-    )
+    make_gt_interactive()
   
 }
 

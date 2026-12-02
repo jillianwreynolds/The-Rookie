@@ -34,11 +34,6 @@ write_words_by_chars_tbl <- function(input, output, data, filter_characters) {
   tbl |> 
     gt() |> 
     fmt_number("Words", decimals = 0) |> 
-    opt_interactive(
-      use_sorting = TRUE,
-      use_search = TRUE,
-      use_page_size_select = TRUE,
-      page_size_values = c(seq(10, 40, 10), 54)
-    )
+    make_gt_interactive(search = TRUE, page_sizes = c(seq(10, 40, 10), 54))
   
 }

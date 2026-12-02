@@ -48,10 +48,6 @@ write_ratings_stats_tbl <- function(data) {
       matches("^M(i|a|(ed))") ~ px(100),
       "SD" ~ px(75)
     ) |> 
-    opt_interactive(
-      use_pagination = FALSE,
-      use_sorting = TRUE,
-      use_highlight = TRUE
-    )
+    make_gt_interactive()
   
 }

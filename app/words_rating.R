@@ -1,3 +1,5 @@
+# Individual models -------------------------------------------------------
+
 write_words_rating_lm_tbl <- function(input, output, data) {
   
   output$words_rating_lm <- render_gt({
@@ -34,11 +36,7 @@ write_words_rating_lm_tbl <- function(input, output, data) {
       gt() |> 
       cols_align(columns = p, "right") |> 
       tab_options(column_labels.padding = px(0)) |> 
-      opt_interactive(
-        use_sorting = TRUE,
-        use_pagination = FALSE,
-        use_compact_mode = TRUE
-      )
+      make_gt_interactive()
     
   })
   

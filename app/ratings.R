@@ -89,13 +89,6 @@ write_ratings_tbl <- function(input, output, data) {
       "Number of Votes" ~ px(145)
     ) |> 
     cols_align("center", 1:2) |> 
-    opt_interactive(
-      use_sorting = TRUE,
-      use_search = TRUE,
-      use_pagination = TRUE,
-      use_page_size_select = TRUE,
-      page_size_values = c(5, seq(10, 40, 10)),
-      pagination_type = "jump"
-    )
+    make_gt_interactive(search = TRUE)
   
 }

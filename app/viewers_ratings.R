@@ -48,6 +48,6 @@ get_viewers_ratings_cor <- function(x, y, z) {
     gt() |> 
     fmt_number(c(Estimate, starts_with("95"))) |> 
     cols_align("right", "p") |> 
-    opt_interactive(use_sorting = TRUE, use_pagination = FALSE)
+    make_gt_interactive()
   
 }

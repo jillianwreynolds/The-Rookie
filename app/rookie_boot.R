@@ -54,9 +54,7 @@ write_rookie_boot_tbl <- function(input, output, data) {
     gt() |> 
     fmt_number(last_col()) |> 
     cols_align("center", "Season") |> 
-    opt_interactive(
-      use_sorting = TRUE
-    )
+    make_gt_interactive(page_sizes = c(10, 20))
   
 }
 
@@ -97,12 +95,7 @@ write_rookie_boot_writers_tbl <- function(input, output, data) {
     gt() |>
     fmt_number(last_col(), decimals = 2, drop_trailing_zeros = TRUE) |>
     cols_align("center", 1) |> 
-    opt_interactive(
-      use_sorting = TRUE,
-      use_page_size_select = TRUE,
-      page_size_values = c(5, seq(10, 40, 10)),
-      pagination_type = "jump"
-    )
+    make_gt_interactive()
   
 }
 
@@ -112,7 +105,7 @@ write_rookie_boot_writer_comp_tbl <- function(data) {
     select(season:n_uses) |>
     pivot_wider(names_from = word, values_from = n_uses, values_fill = 0) |>
     mutate(
-      more_boot = if_else(boot > rookie, 1, 0), 
+      more_boot = if_else(boot > rookie, 1, 0),
       more_rookie = if_else(boot < rookie, 1, 0),
       equal = if_else(boot == rookie, 1, 0)
     ) |> 
@@ -127,7 +120,7 @@ write_rookie_boot_writer_comp_tbl <- function(data) {
   tbl |>   
     gt() |> 
     cols_align("center", 1) |> 
-    opt_interactive(use_sorting = TRUE, use_pagination = FALSE)
+    make_gt_interactive()
   
 }
 

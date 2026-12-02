@@ -180,6 +180,7 @@ home_panel <- nav_panel(
   useShinyjs(), # triggers warning about expected contents of nav containers
   title = "Home",
   p("By Jillian W. Reynolds", style = "font-size:22px"),
+  gt_output("words_rating_mod_tbl"),
   layout_column_wrap(
     layout_column_wrap(
       cards_home$series_stats,
@@ -221,7 +222,7 @@ cards_characters <- list(
       class = "bg-secondary",
       tooltip(
         bsicons::bs_icon("info-circle"),
-        markdown("This table lists characters from *The Rookie*'s Wikipedia page, specifically those in the lists of main or recurring characters. Analysis will focus on a subset of these characters."),
+        HTML("This table lists characters from <i>The Rookie</i>'s Wikipedia page, specifically those in the lists of main or recurring characters. Analysis will focus on a subset of these characters."),
         placement = "right"
       )
     ),
@@ -687,13 +688,7 @@ server <- function(input, output, session) {
       gt() |> 
       cols_width("Season" ~ px(100), "Episode" ~ px(100)) |> 
       cols_align("center", 1:2) |> 
-      opt_interactive(
-        use_sorting = TRUE,
-        use_search = TRUE,
-        use_page_size_select = TRUE,
-        page_size_values = c(5, seq(10, 40, 10)),
-        pagination_type = "jump"
-      )
+      make_gt_interactive(search = TRUE)
     
   })
   
@@ -713,7 +708,7 @@ server <- function(input, output, session) {
       cols_width(
         "Season" ~ px(100), "Episodes" ~ px(100), "Words" ~ px(100)
       ) |> 
-      opt_interactive(use_sorting = TRUE, use_pagination = FALSE)
+      make_gt_interactive()
     
   })
   
@@ -769,13 +764,7 @@ server <- function(input, output, session) {
       rename(episode_titles = n) |> 
       clean_col_names() |> 
       gt() |>
-      opt_interactive(
-        use_sorting = TRUE,
-        use_search = TRUE,
-        use_page_size_select = TRUE,
-        page_size_values = c(5, seq(10, 40, 10)),
-        pagination_type = "jump"
-      )
+      make_gt_interactive(search = TRUE)
     
   })
   
@@ -915,7 +904,7 @@ server <- function(input, output, session) {
       broom::tidy() |> 
       gt() |> 
       fmt_number() |> 
-      opt_interactive(page_size_default = 12)
+      make_gt_interactive(page_size_default = 12)
   )
   
   output$words_rating_mod_tbl <- render_gt(
@@ -923,7 +912,7 @@ server <- function(input, output, session) {
       broom::tidy() |> 
       gt() |> 
       fmt_number() |> 
-      opt_interactive(page_size_default = 12)
+      make_gt_interactive(page_size_default = 12)
   )
   
   write_words_rating_lm_tbl(input, output, top6_word_ratings_data()) 

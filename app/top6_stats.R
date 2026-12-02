@@ -94,18 +94,10 @@ write_top6_summary_stats_tbl <- function(input, output, data) {
       clean_col_names() |> 
       rename(SD = Sd)
     
-    gt <- tbl |> 
+    tbl |> 
       gt() |> 
-      fmt_number(c("Mean", "SD"), drop_trailing_zeros = FALSE)
-    
-    gt |>
-      opt_interactive(
-        use_sorting = TRUE,
-        use_highlight = TRUE,
-        page_size_default = 10,
-        use_page_size_select = TRUE,
-        page_size_values = c(10, seq(16, 40, 8), 47)
-      )
+      fmt_number(c("Mean", "SD")) |> 
+      make_gt_interactive(page_sizes = c(8, 10, seq(16, 40, 8), 47))
     
   })
   

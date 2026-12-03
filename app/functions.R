@@ -144,7 +144,8 @@ make_gt_interactive <- function(
     ...  
 ) {
   
-  n_rows <- data[["_data"]] |> nrow()
+  n_groups <- data[["_row_groups"]] |> length()
+  n_rows   <- if (n_groups > 0) n_groups else data[["_data"]] |> nrow()
   
   if (is.null(pagination)) {
     if (n_rows <= page_size_default) {
@@ -175,4 +176,21 @@ make_gt_interactive <- function(
     ...
   )
   
+}
+
+
+# Modified SamR's function from https://stackoverflow.com/questions/79630221/gt-groupname-col-option-initially-closed
+# 
+collapse_gt_groups <- function(gt_tbl) {
+  gt_tbl <- gt:::as.tags.gt_tbl(gt_tbl)
+  gt_tbl$children <- lapply(
+    gt_tbl$children,
+    \(l) {
+      target <- l$x$tag$attribs$defaultExpanded
+      if (!is.null(target)) {
+        l$x$tag$attribs$defaultExpanded <- FALSE
+      }
+      l
+    }
+  )
 }

@@ -99,6 +99,29 @@ list(
     format = "file"
   ),
   
+  tar_target(
+    snowball_stopwords_parqeut,
+    {
+      bind_rows(
+        tidytext::stop_words |> filter(lexicon == "snowball"),
+        tidytext::stop_words |> 
+          filter(lexicon == "snowball") |> 
+          mutate(word = word |> str_to_title())
+      ) |> 
+        write_parquet("data/snowball_stopwords.parquet")
+      file.copy(
+        "data/snowball_stopwords.parquet",
+        "app/snowball_stopwords.parquet"
+      )
+      file.copy(
+        "data/snowball_stopwords.parquet",
+        "snowball_stopwords.parquet"
+      )
+      "data/snowball_stopwords.parquet"
+    },
+    format = "file"
+  ),
+  
   # Wikipedia cast and character lists
   tar_target(main_chars_wide, create_main_chars_wide(main_chars_parquet)),
   tar_target(main_chars_long, create_main_chars_long(main_chars_wide)),
@@ -217,6 +240,10 @@ list(
       transcripts |>
         read_parquet() |>
         run_cleaning_pipe(char_lookup = lookup_chars) |>
+        left_join(
+          episodes_table |> read_parquet() |> select(-title),
+          join_by(season, episode)
+        ) |> 
         write_parquet("data/df_raw.parquet")
       "data/df_raw.parquet"
     },
@@ -228,6 +255,10 @@ list(
       transcripts |>
         read_parquet() |>
         run_cleaning_pipe(clean = TRUE, char_lookup = lookup_chars) |>
+        left_join(
+          episodes_table |> read_parquet() |> select(-title),
+          join_by(season, episode)
+        ) |> 
         write_parquet("data/df_clean.parquet")
       "data/df_clean.parquet"
     },

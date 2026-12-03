@@ -13,7 +13,6 @@ card_css <- glue(
   .close = "}}"
 )
 
-
 # nav card ----------------------------------------------------------------
 
 nav_card_css <- glue(
@@ -31,6 +30,20 @@ nav_card_css <- glue(
     background-color: {{dark_teal}};
     --bs-nav-pills-link-active-color: white;
   }
+  .navset_navset_card .card-header {
+    background: {{teal2}};
+    color: {{dark_teal}};
+  }
+  .navset_navset_card .card-header-pills .nav-link {
+    --bs-nav-link-color: {{dark_teal}};
+    --bs-nav-link-hover-color: {{teal}};
+    background-color: {{light_green}};
+  }
+  .navset_navset_card .card-header-pills .nav-link.active {
+    background-color: {{dark_teal}};
+    --bs-nav-pills-link-active-color: white;
+  }
+  
   ",
   .open = "{{",
   .close = "}}"
@@ -40,10 +53,16 @@ nav_card_css <- glue(
 
 value_box_css <- glue(
   "
+  .bslib-value-box {
+  color: {{dark_teal}} !important;
+  }
   .vb-yellow {
     background-color: {{yellow2}} !important;
-    color: {{dark_teal}}!important;
   }
+  .vb-teal2 {
+    background-color: {{teal2}} !important;
+  }
+  /* VALUE FIRST */
   .value-first .value-box-area {
     display: flex;
     flex-direction: column;
@@ -54,12 +73,6 @@ value_box_css <- glue(
   }
   .value-first .value-box-title {
     order: 0;
-  }
-  .median_season_ratings .value-box-grid {
-    background-color: {{teal2}};
-  }
-  #n_episodes_vb .value-box-grid {
-    background-color: {{yellow2}};
   }
   ",
   .open = "{{",
@@ -136,7 +149,6 @@ slider_css <- glue(
   .close = "}}"
 )
 
-
 # table -------------------------------------------------------------------
 
 table_css <- glue(
@@ -158,6 +170,39 @@ table_css <- glue(
     z-index: 2;
   }
   ",
+  .open  = "{{",
+  .close = "}}"
+)
+
+# tooltip -----------------------------------------------------------------
+
+tooltip_css <- glue(
+  "
+  .bs-tooltip-top .tooltip-arrow::before, 
+  .bs-tooltip-auto[data-popper-placement^=top] .tooltip-arrow::before {
+    border-top-color: {{dark_teal}};
+  }
+  .bs-tooltip-end .tooltip-arrow::before, 
+  .bs-tooltip-auto[data-popper-placement^=right] .tooltip-arrow::before {
+    border-right-color: {{dark_teal}};
+  }
+  .bs-tooltip-bottom .tooltip-arrow::before, 
+  .bs-tooltip-auto[data-popper-placement^=bottom] .tooltip-arrow::before {
+    border-bottom-color: {{dark_teal}};
+  }
+  .bs-tooltip-start .tooltip-arrow::before, 
+  .bs-tooltip-auto[data-popper-placement^=left] .tooltip-arrow::before {
+    border-left-color: {{dark_teal}};
+  }
+  .tooltip-inner {
+    color: var(--bs-tooltip-color,#fff);
+    background-color: {{dark_teal}};
+  }
+  .tooltip code {
+  color: {{yellow}};
+  }
+  "
+  ,
   .open  = "{{",
   .close = "}}"
 )
@@ -186,6 +231,7 @@ css <- str_c(
   button_css,
   slider_css,
   table_css,
+  tooltip_css,
   other_css,
   sep = "\n"
 )

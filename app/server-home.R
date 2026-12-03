@@ -35,3 +35,44 @@ write_series_stats_tbl <- function(input, output, n_episodes, n_words) {
     make_gt_interactive()
   
 }
+
+write_episode_titles_tbl <- function(input, output, data, stopwords) {
+  
+  episodes_tbl <- data |> select(season, episode, title)
+  
+  tbl <- episodes_tbl |> 
+    separate_longer_delim(title, " ") |> 
+    count(title, sort = TRUE) |> 
+    rename(word = title) |> 
+    mutate(word = word |> str_remove_all(",")) |> 
+    anti_join(stopwords, join_by(word))
+  
+  data <- tbl |> 
+    rename(episodes = n) |> 
+    clean_col_names()
+  
+  if (input$show_episode_titles == 1) {
+    
+    word_col <- tbl |> pull(word) |> set_names()
+    
+    titles <- word_col |> 
+      map(\(x) {
+        episodes_tbl |>
+          filter(str_detect(title, regex(x, ignore_case = TRUE))) |>
+          titles_to_string() |>
+          tibble(Titles = _)
+      }) %>%
+      list_rbind(names_to = "Word")
+    
+    gt <- data |> 
+      left_join(titles, join_by(Word), relationship = "many-to-many") |> 
+      gt() |> 
+      cols_width("Word" ~ px(120), "Episodes" ~ px(95))
+    
+  } else {
+    gt <- data |> gt()
+  }
+  
+  gt |> make_gt_interactive(search = TRUE)
+  
+}

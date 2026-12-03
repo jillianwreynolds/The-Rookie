@@ -40,6 +40,8 @@ n_seasons <- 8
 
 ### cards ------------------------------------------------------------------
 
+rookie_boot_tooltip_text <- '"Rookie" and "boot" include plural, possessive, and plural possessive forms.'
+
 cards_home <- list(
   directory = card(
     card_header(
@@ -82,7 +84,7 @@ cards_home <- list(
       'Usage of the Terms "Rookie" and "Boot"',
       tooltip(
         bsicons::bs_icon("info-circle"),
-        '"Rookie" and "boot" include plural, possessive, and plural possessive forms. One instance of "#RookieHeroes" is not shown on the plot or in the table.'
+        glue('{rookie_boot_tooltip_text} One instance of "#RookieHeroes" is not shown on the plot or in the table.')
       )
     ),
     nav_spacer(),
@@ -109,7 +111,13 @@ cards_home <- list(
   ),
   US_viewers = viewers_stats_UI("viewers_stats_home"),
   rookie_boot_writers = navset_card_pill(
-    title = 'Usage of the Terms "Rookie" and "Boot" by Writer',
+    title = span(
+      'Usage of the Terms "Rookie" and "Boot" by Writer',
+      tooltip(
+        bsicons::bs_icon("info-circle"),
+        rookie_boot_tooltip_text
+      )
+    ),
     nav_spacer(),
     nav_panel(
       "Comparison",
@@ -153,9 +161,15 @@ cards_home <- list(
       tooltip(
         id = "tooltip",
         bsicons::bs_icon("info-circle"),
-        HTML(glue('This table uses <code style="color: {yellow}">tidytext::stop_words</code> to exclude words in the "snowball" lexicon.')),
+        inline_markdown('This table uses `tidytext::stop_words` to exclude words in the "snowball" lexicon.'),
         placement = "top"
-      )
+      ),
+      toolbar("Episode titles:", toolbar_input_select(
+        "show_episode_titles",
+        label = "Show episode titles?",
+        choices = c("Show" = 1, "Hide" = 2),
+        tooltip = FALSE
+      ))
     ),
     gt_output("episode_titles_tbl")
   )
@@ -271,9 +285,16 @@ home_panel <- nav_panel(
   layout_column_wrap(
     width = 1/2,
     cards_home$rookie_boot,
-    cards_home$US_viewers,
+    cards_home$US_viewers
+  ),
+  layout_column_wrap(
+    width = 1/2,
+    fillable = FALSE,
     cards_home$rookie_boot_writers,
-    cards_home$episode_titles,
+    cards_home$episode_titles
+  ),
+  layout_column_wrap(
+    width = 1/2,
     cards_home$directory
   )
 )
@@ -793,18 +814,42 @@ server <- function(input, output, session) {
   
   output$episode_titles_tbl <- render_gt({
     
-    tbl <- data()$episodes |> select(season, episode, title)
+    episodes_tbl <- data()$episodes |> select(season, episode, title)
     
-    tbl |> 
+    tbl <- episodes_tbl |> 
       separate_longer_delim(title, " ") |> 
       count(title, sort = TRUE) |> 
       rename(word = title) |> 
       mutate(word = word |> str_remove_all(",")) |> 
-      anti_join(data()$snowball_stopwords, join_by(word)) |> 
-      rename(episode_titles = n) |> 
-      clean_col_names() |> 
-      gt() |>
-      make_gt_interactive(search = TRUE)
+      anti_join(data()$snowball_stopwords, join_by(word))
+    
+    data <- tbl |> 
+      rename(episodes = n) |> 
+      clean_col_names()
+    
+    if (input$show_episode_titles == 1) {
+      
+      word_col <- tbl |> pull(word) |> set_names()
+      
+      titles <- word_col |> 
+        map(\(x) {
+          episodes_tbl |>
+            filter(str_detect(title, regex(x, ignore_case = TRUE))) |>
+            titles_to_string() |>
+            tibble(Titles = _)
+        }) %>%
+        list_rbind(names_to = "Word")
+      
+      gt <- data |> 
+        left_join(titles, join_by(Word)) |> 
+        gt() |> 
+        cols_width("Word" ~ px(120), "Episodes" ~ px(95))
+      
+    } else {
+      gt <- data |> gt()
+    }
+    
+    gt |> make_gt_interactive(search = TRUE)
     
   })
   

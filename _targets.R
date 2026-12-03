@@ -28,8 +28,9 @@ token_values <- expand_grid(
 
 list(
   
-  # Data files
-  
+
+# Data: Wikipedia ---------------------------------------------------------
+
   tar_target(
     main_chars_parquet, "data/Wikipedia/characters.parquet", format = "file"
   ),
@@ -74,6 +75,10 @@ list(
     },
     format = "file"
   ),
+
+
+# Data: episode ratings ---------------------------------------------------
+
   tar_target(
     episode_ratings_data, "data/episode_ratings_data.parquet", format = "file"
   ),
@@ -99,6 +104,9 @@ list(
     format = "file"
   ),
   
+
+# Data: other -------------------------------------------------------------
+
   tar_target(
     snowball_stopwords_parqeut,
     {
@@ -122,7 +130,9 @@ list(
     format = "file"
   ),
   
-  # Wikipedia cast and character lists
+
+# Wikipedia cast and character lists --------------------------------------
+
   tar_target(main_chars_wide, create_main_chars_wide(main_chars_parquet)),
   tar_target(main_chars_long, create_main_chars_long(main_chars_wide)),
   tar_target(
@@ -192,8 +202,8 @@ list(
   ),
   tar_target(lookup_chars, create_lookup_chars(characters)),
   
-  # transcripts
-  
+# Data: transcripts -------------------------------------------------------
+
   tar_target(
     transcript_list,
     list.files("data/", pattern = "\\.pdf$", recursive = TRUE)
@@ -234,6 +244,9 @@ list(
     },
     format = "file"
   ),
+
+# Process transcripts -----------------------------------------------------
+
   tar_target(
     df_raw,
     {
@@ -241,10 +254,12 @@ list(
         read_parquet() |>
         run_cleaning_pipe(char_lookup = lookup_chars) |>
         left_join(
-          episodes_table |> read_parquet() |> select(-title),
+          episodes_table |> read_parquet() |> select(-c(ep_number, title)),
           join_by(season, episode)
         ) |> 
         write_parquet("data/df_raw.parquet")
+      file.copy("data/df_raw.parquet", "app/df_raw.parquet", overwrite = TRUE)
+      file.copy("data/df_raw.parquet", "df_raw.parquet", overwrite = TRUE)
       "data/df_raw.parquet"
     },
     format = "file"
@@ -256,10 +271,14 @@ list(
         read_parquet() |>
         run_cleaning_pipe(clean = TRUE, char_lookup = lookup_chars) |>
         left_join(
-          episodes_table |> read_parquet() |> select(-title),
+          episodes_table |> read_parquet() |> select(-c(ep_number, title)),
           join_by(season, episode)
-        ) |> 
+        ) |>
         write_parquet("data/df_clean.parquet")
+      file.copy(
+        "data/df_clean.parquet", "app/df_clean.parquet", overwrite = TRUE
+      )
+      file.copy("data/df_clean.parquet", "df_clean.parquet", overwrite = TRUE)
       "data/df_clean.parquet"
     },
     format = "file"

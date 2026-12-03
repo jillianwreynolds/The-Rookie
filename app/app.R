@@ -90,22 +90,24 @@ cards_home <- list(
     nav_spacer(),
     nav_panel(
       "Plot",
-      radioButtons(
+      toolbar("Statistic:", toolbar_input_select(
         "rookie_boot_plot_stat",
         label = "Statistic",
         choices = c("Count" = "n", "Average" = "mean"),
-        selected = "mean"
-      ),
+        selected = "mean",
+        tooltip = FALSE
+      )),
       plotOutput("rookie_boot_plot")
     ),
     nav_panel(
       "Table",
-      radioButtons(
+      toolbar("Filter Rows:", toolbar_input_select(
         "rookie_boot_tbl_filter",
         label = "Filter Rows",
         choices = c("All", '"Boot"' = "boot", '"Rookie"' = "rookie"),
-        selected = "All"
-      ),
+        selected = "All",
+        tooltip = FALSE
+      )),
       gt_output("rookie_boot_tbl")
     )
   ),
@@ -328,24 +330,37 @@ cards_characters <- list(
     ),
     gt_output("words_by_chars")
   ),
-  top6_plot = card(
+  words_top6 = navset_card_pill(
     full_screen = FALSE,
-    card_header(
+    title = span(
       "Words per Season for the Top 6 Speakers",
       class = "bg-secondary",
       tooltip(
         bsicons::bs_icon("info-circle"),
-        '"Count" shows total number of words spoken by each character in each season. "Proportion" shows the proportion of words spoken by each character in each season (character\'s number of words in a season divided by total words in the season) as a percent.',
+        '"Count" refers to the total number of words spoken by each character in each season. "Proportion" refers the proportion, as a percent, of words spoken by each character in each season (character\'s number of words in a season divided by total words in the season).',
         placement = "right"
       )
     ),
-    radioButtons(
-      "word_stat",
-      label = "Statistic",
-      choices = c("Count" = "n", "Proportion" = "prop"),
-      selected = "prop"
+    nav_spacer(),
+    nav_panel(
+      "Plot",
+      toolbar("Statistic:", toolbar_input_select(
+        "word_stat",
+        "Statistic",
+        choices = c("Count" = "n", "Proportion" = "prop"),
+        selected = "prop",
+        tooltip = FALSE
+      )),
+      plotlyOutput("top6_plot")
     ),
-    plotlyOutput("top6_plot")
+    nav_panel(
+      title = span("Table", tooltip(
+        bsicons::bs_icon("info-circle"),
+        "Click season numbers to expand and collapse rows.",
+        placement = "top"
+      )),
+      uiOutput("top6_tbl")
+    )
   ),
   gender_plot = card(
     full_screen = TRUE,
@@ -361,14 +376,29 @@ cards_characters <- list(
   )
 )
 
+
+### value boxes -----------------------------------------------------------
+
+characters_vbs <- list(
+  top6_total_words = value_box(
+    "words (approximately) spoken by the top 6 speakers of the series",
+    textOutput("top6_total_words"),
+    showcase = bsicons::bs_icon("chat-quote"),
+    theme = value_box_theme(bg = dark_teal),
+    class = "value-first vb-dark"
+  )
+)
+
 ### nav_panel -------------------------------------------------------------
 
 characters_panel <- nav_panel(
   title = "Characters",
   layout_column_wrap(
-    fillable = FALSE,
-    top6_UI("top6_chars_panel"),
-    cards_characters$top6_plot,
+    layout_column_wrap(
+      top6_UI("top6_chars_panel"),
+      characters_vbs$top6_total_words
+    ),
+    cards_characters$words_top6,
     cards_characters$gender_plot,
     style = css(grid_template_columns = "3fr 7fr 7fr")
   ),
@@ -648,7 +678,7 @@ server <- function(input, output, session) {
     data()$tokens1_raw |>
       filter(type == "dialogue") |>
       filter_characters("top6") |> 
-      group_by(sp4, season) |>
+      group_by(season, sp4) |>
       count()
   })
   
@@ -812,46 +842,11 @@ server <- function(input, output, session) {
     draw_rookie_boot_writer_comp_plot(rookie_boot_writers_data())
   )
   
-  output$episode_titles_tbl <- render_gt({
-    
-    episodes_tbl <- data()$episodes |> select(season, episode, title)
-    
-    tbl <- episodes_tbl |> 
-      separate_longer_delim(title, " ") |> 
-      count(title, sort = TRUE) |> 
-      rename(word = title) |> 
-      mutate(word = word |> str_remove_all(",")) |> 
-      anti_join(data()$snowball_stopwords, join_by(word))
-    
-    data <- tbl |> 
-      rename(episodes = n) |> 
-      clean_col_names()
-    
-    if (input$show_episode_titles == 1) {
-      
-      word_col <- tbl |> pull(word) |> set_names()
-      
-      titles <- word_col |> 
-        map(\(x) {
-          episodes_tbl |>
-            filter(str_detect(title, regex(x, ignore_case = TRUE))) |>
-            titles_to_string() |>
-            tibble(Titles = _)
-        }) %>%
-        list_rbind(names_to = "Word")
-      
-      gt <- data |> 
-        left_join(titles, join_by(Word)) |> 
-        gt() |> 
-        cols_width("Word" ~ px(120), "Episodes" ~ px(95))
-      
-    } else {
-      gt <- data |> gt()
-    }
-    
-    gt |> make_gt_interactive(search = TRUE)
-    
-  })
+  output$episode_titles_tbl <- render_gt(
+    write_episode_titles_tbl(
+      input, output, data()$episodes, data()$snowball_stopwords
+    )
+  )
   
   output$n_rookie <- renderText(
     rookie_boot_data() |> 
@@ -907,11 +902,30 @@ server <- function(input, output, session) {
     )
   })
   
+  output$top6_total_words <- renderText(
+    top6_data() |> nrow() |> fmt_value(0)
+  )
+  
   output$words_by_chars <- render_gt(write_words_by_chars_tbl(
       input, output, data()$tokens1_raw, filter_characters
   ))
   
   output$top6_plot <- renderPlotly(draw_top6_plot(input, output, top6_prop()))
+  
+  output$top6_tbl <- renderUI(
+    top6_prop() |> 
+      ungroup(sp4) |> 
+      mutate(sp4 = sp4 |> str_to_title(), prop = prop * 100) |> 
+      rename(character = sp4, words = n, proportion = prop) |> 
+      select(-season_total) |> 
+      clean_col_names() |> 
+      gt() |> 
+      fmt_number(c("Words"), decimals = 0) |> 
+      fmt_number(last_col()) |> 
+      tab_stubhead(label = "Season") |>
+      make_gt_interactive() |> 
+      collapse_gt_groups()
+  )
   
   # output$characters <- renderTable(data()$characters)
   

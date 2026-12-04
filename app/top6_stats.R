@@ -56,8 +56,8 @@ draw_top6_plot <- function(input, output, data) {
   
   plot |> 
     ggplotly(tooltip = "text") |>
-    config(displaylogo = FALSE, displayModeBar = FALSE) |>
-    plotly_layout(dragmode = FALSE) |>
+    plotly_config() |>
+    plotly_layout() |>
     htmlwidgets::onRender(
       "function(el) { Plotly.restyle(el, {'line.width': 1.5}); }"
     )

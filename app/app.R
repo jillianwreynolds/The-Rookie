@@ -16,6 +16,7 @@ list(
   "functions.R",
   "top6_card.R",
   "episodes.R",
+  "words.R",
   "viewers_stats.R",
   "viewers_ratings.R",
   "rookie_boot.R",
@@ -42,6 +43,57 @@ n_seasons <- 8
 ### cards ------------------------------------------------------------------
 
 cards_home <- list(
+  pages = card(
+    card_header("Website Pages"),
+    {accordion(
+      open = FALSE,
+      accordion_panel(
+        "Home",
+        inline_markdown("
+          - Series overview information
+          - Episodes
+        ")
+      ),
+      accordion_panel(
+        "About",
+        inline_markdown("
+          - Project
+          - Data
+          - Methodology
+        ")
+      ),
+      accordion_panel(
+        "Transcripts",
+        inline_markdown("
+        Transcripts and variations in transcription
+          - Scene headings
+        ")
+      ),
+      accordion_panel(
+        "Words",
+        inline_markdown("
+          - Words
+        ")
+      ),
+      accordion_panel(
+        "Characters",
+        inline_markdown("
+          - Words and characters
+        ")
+      ),
+      accordion_panel(
+        "Episode Ratings",
+        inline_markdown("
+          - Episode ratings
+          - Words and ratings
+          - Viewers and ratings
+          - Words, viewers, and ratings
+        ")
+      ),
+      multiple = FALSE
+    )},
+    class = "card-dark"
+  ),
   directory = card(
     card_header(
       "Episode Directory",
@@ -81,7 +133,11 @@ cards_home <- list(
   prod_code = card(
     card_header("Production Code Mismatches"),
     htmlOutput("prod_code_diff"),
-    gt_output("prod_code")
+    tags$details(
+      tags$summary("Click here to see a table of all mismatches"),
+      gt_output("prod_code")
+    ),
+    full_screen = TRUE
   )
 )
 
@@ -174,11 +230,13 @@ home_panel <- nav_panel(
     width = 1/2,
     fillable = FALSE,
     cards_home$US_viewers,
-    cards_home$directory
+    cards_home$pages
   ),
   layout_column_wrap(
     width = 1/2,
-    cards_home$prod_code
+    fillable = FALSE,
+    cards_home$prod_code,
+    cards_home$directory
   )
 )
 
@@ -327,6 +385,12 @@ cards_words <- list(
       ),
       gt_output("rookie_boot_writers_tbl")
     )
+  ),
+  lyrics = navset_card_pill(
+    title = "Lyrics",
+    nav_spacer(),
+    nav_panel("Plot", plotlyOutput("lyrics_plot")),
+    nav_panel("Table", gt_output("lyrics_tbl"))
   )
 )
 
@@ -353,13 +417,16 @@ words_panel <- nav_panel(
       words_vbs$n_words,
       words_vbs$n_rookie
     ),
-    cards_words$episode_titles,
-    style = css_cols("2fr 3fr")
+    cards_words$rookie_boot
   ),
   layout_column_wrap(
     width = 1/2,
-    cards_words$rookie_boot,
+    cards_words$lyrics,
     cards_words$rookie_boot_writers
+  ),
+  layout_column_wrap(
+    width = 1/2,
+    cards_words$episode_titles
   )
 )
 
@@ -472,8 +539,7 @@ characters_panel <- nav_panel(
     # card(tableOutput("chars_long")),
     # cards_characters$top6_stats,
     style = css(grid_template_columns = "3fr 4fr")
-  ),#,
-  # textOutput("chars_vec")
+  )
 )
 
 ## ratings panel -----------------------------------------------------------
@@ -854,6 +920,16 @@ server <- function(input, output, session) {
   
   scene_headings <- reactive(data()$df_raw |> filter(type == "scene_heading"))
   
+  lyrics <- reactive(data()$tokens1_raw |> filter(dialogue_type == "lyrics"))
+  
+  lyrics_data <- reactive(
+    lyrics() |> 
+      count(season, sp3, sp4) |> 
+      create_chars_col(sp3, sp4, rm = TRUE) |> 
+      clean_chars_col() |> 
+      rename(singer = character)
+  )
+  
 # MODULES -----------------------------------------------------------------
   
   n_episodes_server("n_episodes_home", data()$episodes)
@@ -936,7 +1012,8 @@ server <- function(input, output, session) {
       mutate(
         diff = (prod_code |> str_extract(".{2}$") |> as.integer()) - episode,
         .after = prod_code
-      )
+      ) |> 
+      left_join(data()$episodes |> select(-ep_number), join_by(season, episode))
   })
   
   output$prod_code_diff <- renderText(
@@ -989,7 +1066,9 @@ server <- function(input, output, session) {
   
 # words -------------------------------------------------------------------
   
+  output$lyrics_plot <- renderPlotly(draw_lyrics_plot(lyrics_data()))
   
+  output$lyrics_tbl <- render_gt(write_lyrics_tbl(lyrics_data()))
   
 # characters -------------------------------------------------------------
   
@@ -1040,14 +1119,6 @@ server <- function(input, output, session) {
       collapse_gt_groups()
   )
   
-  # output$characters <- renderTable(data()$characters)
-  
-  # output$chars_long <- renderTable(
-  #   data()$characters_long |>
-  #     group_by(season, gender) |>
-  #     count(type)
-  # )
-  
   output$chars_gender_plot <- renderPlot({
     draw_chars_gender_plot(data()$characters_long)
   })
@@ -1066,8 +1137,6 @@ server <- function(input, output, session) {
   
   output$top6_stats <- write_top6_summary_stats_tbl(input, output, top6_data())
   
-  # output$chars_vec <- renderText(chars_vec())
-
 # ratings -----------------------------------------------------------------
   
   min_rating  <- reactive(ratings()$rating |> min())

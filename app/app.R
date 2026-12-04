@@ -15,11 +15,11 @@ list(
   "styles.R",
   "functions.R",
   "top6_card.R",
-  "server-home.R",
+  "episodes.R",
   "viewers_stats.R",
   "viewers_ratings.R",
   "rookie_boot.R",
-  "median_season_ratings.R",
+  "value-box-modules.R",
   "about.R",
   "server-characters.R",
   "draw_chars_gender_plot.R",
@@ -77,26 +77,7 @@ cards_home <- list(
     )),
     gt_output("series_stats")
   ),
-  US_viewers = viewers_stats_UI("viewers_stats_home"),
-  episode_titles = card(
-    card_header(
-      "Word Frequencies in Episode Titles",
-      class = "bg-secondary",
-      tooltip(
-        id = "tooltip",
-        bsicons::bs_icon("info-circle"),
-        inline_markdown('This table uses `tidytext::stop_words` to exclude words in the "snowball" lexicon.'),
-        placement = "top"
-      ),
-      toolbar("Episode titles:", toolbar_input_select(
-        "show_episode_titles",
-        label = "Show episode titles?",
-        choices = c("Show" = 1, "Hide" = 2),
-        tooltip = FALSE
-      ))
-    ),
-    gt_output("episode_titles_tbl")
-  )
+  US_viewers = viewers_stats_UI("viewers_stats_home")
 )
 
 
@@ -110,25 +91,15 @@ home_vbs <- list(
     class = "value-first vb-yellow"
   ),
   ratings = median_season_ratings_UI("msr_home"),
-  n_rookie = value_box(
-    'uses of "rookie"',
-    textOutput("n_rookie"),
-    theme = value_box_theme(bg = "#22A88450"),
-    class = "value-first"
-  ),
-  n_boot = value_box(
-    'uses of "boot"',
-    textOutput("n_boot"),
-    theme = value_box_theme(bg = "#44015450"),
-    class = "value-first"
-  ),
-  n_words = value_box(
-    "words (approximately) in the series",
-    textOutput("n_words"),
-    # showcase = bsicons::bs_icon("alphabet"),
-    theme = value_box_theme(bg = medium_orange2, fg = dark_teal),
-    class = "value-first"
-  ),
+  n_boot = rookie_boot_UI("n_boot_home", "boot"),
+  n_rookie = rookie_boot_UI("n_rookie_home", "rookie"),
+  n_words = n_words_UI("n_words_home"),
+  # n_words = value_box(
+  #   "words (approximately) in the series",
+  #   textOutput("n_words"),
+  #   theme = value_box_theme(bg = medium_orange2, fg = dark_teal),
+  #   class = "value-first"
+  # ),
   n_writers = value_box(
     "writers and writing teams",
     textOutput("n_writers"),
@@ -210,10 +181,6 @@ home_panel <- nav_panel(
     width = 1/2,
     fillable = FALSE,
     cards_home$US_viewers,
-    cards_home$episode_titles
-  ),
-  layout_column_wrap(
-    width = 1/2,
     cards_home$directory
   )
 )
@@ -263,6 +230,25 @@ transcripts_panel <- nav_panel(
 rookie_boot_tooltip_text <- '"Rookie" and "boot" include plural, possessive, and plural possessive forms.'
 
 cards_words <- list(
+  episode_titles = card(
+    card_header(
+      "Word Frequencies in Episode Titles",
+      class = "bg-secondary",
+      tooltip(
+        id = "tooltip",
+        bsicons::bs_icon("info-circle"),
+        inline_markdown('This table uses `tidytext::stop_words` to exclude words in the "snowball" lexicon.'),
+        placement = "top"
+      ),
+      toolbar("Episode titles:", toolbar_input_select(
+        "show_episode_titles",
+        label = "Show episode titles?",
+        choices = c("Show" = 1, "Hide" = 2),
+        tooltip = FALSE
+      ))
+    ),
+    gt_output("episode_titles_tbl")
+  ),
   rookie_boot = navset_card_pill(
     full_screen = TRUE,
     title = span(
@@ -342,10 +328,32 @@ cards_words <- list(
   )
 )
 
+
+### value boxes -----------------------------------------------------------
+
+words_vbs <- list(
+  n_boot   = rookie_boot_UI("n_boot_words",   "boot"),
+  n_rookie = rookie_boot_UI("n_rookie_words", "rookie"),
+  n_words  = n_words_UI("n_words_words")
+)
+
+
 ### nav_panel -------------------------------------------------------------
 
 words_panel <- nav_panel(
   title = "Words",
+  layout_column_wrap(
+    width = 1/2,
+    fillable = FALSE,
+    layout_column_wrap(
+      width = 1/2,
+      words_vbs$n_boot,
+      words_vbs$n_words,
+      words_vbs$n_rookie
+    ),
+    cards_words$episode_titles,
+    style = css_cols("2fr 3fr")
+  ),
   layout_column_wrap(
     width = 1/2,
     cards_words$rookie_boot,
@@ -906,27 +914,13 @@ server <- function(input, output, session) {
     )
   )
   
-  output$n_rookie <- renderText(
-    rookie_boot_data() |> 
-      filter(word == "rookie") |> 
-      summarise(sum = sum(n)) |> 
-      pull(sum)
-   )
+  rookie_boot_server("n_boot_home",   "boot", rookie_boot_data)
+  rookie_boot_server("n_rookie_home", "rookie", rookie_boot_data)
+  n_words_server("n_words_home",  n_words)
   
-  output$n_boot <- renderText(
-    rookie_boot_data() |> 
-      filter(word == "boot") |> 
-      summarise(sum = sum(n)) |> 
-      pull(sum)
-  )
-  
-  output$n_words <- renderText(
-    n_words() |> 
-      ungroup() |> 
-      summarise(sum = sum(n)) |> 
-      pull(sum) |> 
-      fmt_value(0)
-  )
+  rookie_boot_server("n_boot_words",   "boot", rookie_boot_data)
+  rookie_boot_server("n_rookie_words", "rookie", rookie_boot_data)
+  n_words_server("n_words_words", n_words)
   
   output$n_writers <- renderText(
     data()$tokens1_raw |> distinct(teleplay) |> nrow()

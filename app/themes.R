@@ -22,6 +22,12 @@ gg_theme <- theme_light() +
     legend.text  = element_text(size = 13)
   )
 
+gg_facet_strips <- function(fill = dark_teal, color = "white") {
+  theme(
+    strip.text = element_text(size = 14, color = color),
+    strip.background = element_rect(fill = fill)
+  )
+}
 
 # plotly ------------------------------------------------------------------
 

@@ -132,6 +132,17 @@ filter_rookie_boot <- function(data) {
 #' tibble(x = 1:15, y = LETTERS[1:15]) |> 
 #'   gt() |> 
 #'   make_gt_interactive(search = TRUE)
+#'  tibble(x = c(1, 2, 3), y = LETTERS[1:3], z = letters[1:3]) |> 
+#'    gt() |> 
+#'    make_gt_interactive()
+#'  tibble(
+#'    x = c(rep(1, 5), rep(2, 5), rep(3, 5)),
+#'    y = LETTERS[1:15],
+#'    z = letters[1:15]
+#'  ) |> 
+#'    group_by(x) |> 
+#'    gt() |> 
+#'    make_gt_interactive()
 make_gt_interactive <- function(
     data,
     search            = FALSE,

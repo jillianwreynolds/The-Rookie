@@ -8,7 +8,13 @@ card_css <- glue(
   }
   .card {
       border-radius: var(--bs-border-radius-lg);
-      
+  }
+  .card-dark .card-header {
+    background: {{dark_teal}} !important;
+    color: white;
+  }
+  .card-dark .card-body {
+    background: {{dark_teal2}} !important;
   }
   .borderless-card {
     --bs-border-color-translucent: white
@@ -226,6 +232,9 @@ other_css <- glue(
     --bs-accordion-active-bg: {{light_green}};
     --bs-accordion-active-color: {{dark_teal}};
     --bs-accordion-btn-color: {{dark_teal}};
+  }
+  #lyrics_plot .legendtoggle {
+    cursor: default !important;
   }
   ",
   .open  = "{{",

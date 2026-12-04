@@ -57,6 +57,12 @@ clean_col_names <- function(tbl, ...) {
     )
 }
 
+create_chars_col <- function(data, ..., rm = FALSE) {
+  
+  data |> 
+    unite(col = "character", ..., sep = " ", remove = rm, na.rm = TRUE)
+}
+
 #' Clean a column of first and last names
 #'
 #' Replaces all underscores with spaces and converts values to title case.

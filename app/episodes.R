@@ -42,9 +42,9 @@ write_episode_titles_tbl <- function(input, output, data, stopwords) {
   
   tbl <- episodes_tbl |> 
     separate_longer_delim(title, " ") |> 
-    count(title, sort = TRUE) |> 
     rename(word = title) |> 
-    mutate(word = word |> str_remove_all(",")) |> 
+    mutate(word = word |> str_remove(",")) |> 
+    count(word, sort = TRUE) |> 
     anti_join(stopwords, join_by(word))
   
   data <- tbl |> 
@@ -57,8 +57,9 @@ write_episode_titles_tbl <- function(input, output, data, stopwords) {
     
     titles <- word_col |> 
       map(\(x) {
+        pattern <- str_c("\\b", x, "\\b")
         episodes_tbl |>
-          filter(str_detect(title, regex(x, ignore_case = TRUE))) |>
+          filter(str_detect(title, pattern)) |>
           titles_to_string() |>
           tibble(Titles = _)
       }) %>%

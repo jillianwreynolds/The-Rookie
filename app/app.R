@@ -70,27 +70,26 @@ cards_home <- list(
     min_height = "600px"
   ),
   series_stats = card(
-    card_header("Series Statistics", class = "bg-secondary", tooltip(
+    card_header("Series Statistics", tooltip(
       bsicons::bs_icon("info-circle"),
       "Click column headings to sort values in ascending or descending order.",
       placement = "right"
     )),
     gt_output("series_stats")
   ),
-  US_viewers = viewers_stats_UI("viewers_stats_home")
+  US_viewers = viewers_stats_UI("viewers_stats_home"),
+  prod_code = card(
+    card_header("Production Code Mismatches"),
+    htmlOutput("prod_code_diff"),
+    gt_output("prod_code")
+  )
 )
 
 
 ### value boxes -----------------------------------------------------------
 
 home_vbs <- list(
-  n_episodes = value_box(
-    glue("episodes across {n_seasons} seasons"),
-    textOutput("n_episodes"),
-    showcase = bsicons::bs_icon("camera-reels"),
-    theme = value_box_theme(bg = yellow2),
-    class = "value-first"
-  ),
+  n_episodes = n_episodes_UI("n_episodes_home", n_seasons),
   ratings = median_season_ratings_UI("msr_home"),
   n_boot = rookie_boot_UI("n_boot_home", "boot"),
   n_rookie = rookie_boot_UI("n_rookie_home", "rookie"),
@@ -105,7 +104,7 @@ home_vbs <- list(
 
 ### nav_panel -------------------------------------------------------------
 
-row1_layouts <- list(
+row1_layouts <- {list(
   "stats_6" = layout_column_wrap(
     fillable = FALSE,
     cards_home$series_stats,
@@ -164,7 +163,7 @@ row1_layouts <- list(
     ),
     style = css(grid_template_columns = "2fr 2fr 1fr")
   )
-)
+)}
 
 home_panel <- nav_panel(
   useShinyjs(), # triggers warning about expected contents of nav containers
@@ -176,6 +175,10 @@ home_panel <- nav_panel(
     fillable = FALSE,
     cards_home$US_viewers,
     cards_home$directory
+  ),
+  layout_column_wrap(
+    width = 1/2,
+    cards_home$prod_code
   )
 )
 
@@ -185,7 +188,7 @@ home_panel <- nav_panel(
 
 cards_transcripts <- list(
   scene_headings = card(
-    card_header("Scene Headings", class = "bg-secondary"),
+    card_header("Scene Headings"),
     layout_column_wrap(
       card(
         plotOutput("scene_headings_plot"),
@@ -200,18 +203,23 @@ cards_transcripts <- list(
       style = css(grid_template_columns = "4fr 1fr")
     )
   )
-  # scene_headings = navset_card_pill(
-  #   title = "Scene Headings",
-  #   nav_spacer(),
-  #   nav_panel("Plot", plotOutput("scene_headings_plot")),
-  #   nav_panel("Table", gt_output("scene_headings_tbl"))
-  # )
+)
+
+
+### value boxes -----------------------------------------------------------
+
+transcripts_vbs <- list(
+  n_episodes = n_episodes_UI("n_episodes_transcripts", n_seasons, light_green2)
 )
 
 ### nav_panel -------------------------------------------------------------
 
 transcripts_panel <- nav_panel(
   title = "Transcripts",
+  layout_column_wrap(
+    width = 1/4,
+    transcripts_vbs$n_episodes
+  ),
   layout_column_wrap(
     cards_transcripts$scene_headings
   )
@@ -417,12 +425,12 @@ cards_characters <- list(
   ),
   gender_plot = card(
     full_screen = TRUE,
-    card_header("Character Genders by Character Type", class = "bg-secondary"),
+    card_header("Character Genders by Character Type"),
     plotOutput("chars_gender_plot")
   ),
   top6_stats = card(
     card_header(
-      "Summary Statistics for the Top 6 Speakers", class = "bg-secondary"
+      "Summary Statistics for the Top 6 Speakers"
     ),
     uiOutput("filter_top6_stats_UI"),
     gt_output("top6_stats")
@@ -509,7 +517,7 @@ cards_ratings <- list(
   ),
   speakers_prop = card(
     full_screen = TRUE,
-    card_header("Proportions of Words in Highest and Lowest Rated Episodes for the Top 6 Speakers of the Series", class = "bg-secondary"),
+    card_header("Proportions of Words in Highest and Lowest Rated Episodes for the Top 6 Speakers of the Series"),
     plotOutput("best_worst_eps_speakers")
   ),
   viewers_ratings = navset_card_pill(
@@ -844,6 +852,26 @@ server <- function(input, output, session) {
     
   })
   
+  scene_headings <- reactive(data()$df_raw |> filter(type == "scene_heading"))
+  
+# MODULES -----------------------------------------------------------------
+  
+  n_episodes_server("n_episodes_home", data()$episodes)
+  n_episodes_server("n_episodes_transcripts", data()$episodes)
+  
+  n_words_server("n_words_home",  n_words)
+  n_words_server("n_words_words", n_words)
+  
+  rookie_boot_server("n_boot_home",    "boot", rookie_boot_data)
+  rookie_boot_server("n_rookie_home",  "rookie", rookie_boot_data)
+  rookie_boot_server("n_boot_words",   "boot", rookie_boot_data)
+  rookie_boot_server("n_rookie_words", "rookie", rookie_boot_data)
+  
+  top6_total_words_server("top6_tw_chars", top6_data)
+  
+  median_season_ratings_server("msr_home", ratings_stats)
+  median_season_ratings_server("msr_ratings", ratings_stats)
+  
 # home --------------------------------------------------------------------
   
   observeEvent(input$reset_season_filter, reset("filter_season"))
@@ -855,11 +883,6 @@ server <- function(input, output, session) {
   output$series_stats <- render_gt(
     write_series_stats_tbl(input, output, n_episodes, n_words)
   )
-  
-  median_season_ratings_server("msr_home", ratings_stats)
-  median_season_ratings_server("msr_ratings", ratings_stats)
-  
-  output$n_episodes <- renderText(data()$episodes |> nrow())
   
   output$rookie_boot_plot <- renderPlot(
     draw_rookie_boot_plot(input, output, rookie_boot_data(), n_seasons)
@@ -901,21 +924,28 @@ server <- function(input, output, session) {
     )
   )
   
-  rookie_boot_server("n_boot_home",   "boot", rookie_boot_data)
-  rookie_boot_server("n_rookie_home", "rookie", rookie_boot_data)
-  n_words_server("n_words_home",  n_words)
-  
-  rookie_boot_server("n_boot_words",   "boot", rookie_boot_data)
-  rookie_boot_server("n_rookie_words", "rookie", rookie_boot_data)
-  n_words_server("n_words_words", n_words)
-  
   output$n_writers <- renderText(
     data()$tokens1_raw |> distinct(teleplay) |> nrow()
   )
   
-# transcripts -------------------------------------------------------------
+  prod_code_mismatches <- reactive({
+    data()$df_raw |> 
+      distinct(season, episode, .keep_all = TRUE) |> 
+      select(season, episode, prod_code, release_date) |> 
+      filter(str_c(season, str_pad(episode, 2, pad = "0")) != prod_code) |> 
+      mutate(
+        diff = (prod_code |> str_extract(".{2}$") |> as.integer()) - episode,
+        .after = prod_code
+      )
+  })
   
-  scene_headings <- reactive(data()$df_raw |> filter(type == "scene_heading"))
+  output$prod_code_diff <- renderText(
+    get_prod_code_diff_text(prod_code_mismatches())
+  )
+  
+  output$prod_code <- render_gt(write_prod_codes_tbl(prod_code_mismatches()))
+  
+# transcripts -------------------------------------------------------------
   
   output$scene_headings_plot <- renderPlot({
     scene_headings() |>
@@ -988,8 +1018,6 @@ server <- function(input, output, session) {
       multiple = TRUE
     )
   })
-  
-  top6_total_words_server("top6_tw_chars", top6_data)
   
   output$words_by_chars <- render_gt(write_words_by_chars_tbl(
       input, output, data()$tokens1_raw, filter_characters

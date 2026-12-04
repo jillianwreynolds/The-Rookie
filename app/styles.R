@@ -2,10 +2,15 @@
 
 card_css <- glue(
   "
+  .card-header {
+    background: {{teal}};
+    color: white;
+  }
   .card {
       border-radius: var(--bs-border-radius-lg);
+      
   }
-  .empty-card {
+  .borderless-card {
     --bs-border-color-translucent: white
   }
   ",
@@ -56,11 +61,13 @@ value_box_css <- glue(
   .bslib-value-box {
   color: {{dark_teal}} !important;
   }
-  .vb-yellow {
-    background-color: {{yellow2}} !important;
+  .vb-dark_teal {
+    background-color: {{dark_teal}} !important;
+    color: {{yellow}} !important;
   }
-  .vb-teal2 {
-    background-color: {{teal2}} !important;
+  .vb-teal {
+    background-color: {{teal}} !important;
+    color: white !important;
   }
   /* VALUE FIRST */
   .value-first .value-box-area {
@@ -73,6 +80,9 @@ value_box_css <- glue(
   }
   .value-first .value-box-title {
     order: 0;
+  }
+  .bigger-value .value-box-value {
+    font-size: 3rem;
   }
   ",
   .open = "{{",

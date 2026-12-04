@@ -1,5 +1,6 @@
 library(shiny)
 library(shinyjs)
+library(nanoparquet)
 library(tidyverse)
 library(glue)
 library(gt)
@@ -40,8 +41,6 @@ n_seasons <- 8
 
 ### cards ------------------------------------------------------------------
 
-rookie_boot_tooltip_text <- '"Rookie" and "boot" include plural, possessive, and plural possessive forms.'
-
 cards_home <- list(
   directory = card(
     card_header(
@@ -78,84 +77,7 @@ cards_home <- list(
     )),
     gt_output("series_stats")
   ),
-  rookie_boot = navset_card_pill(
-    full_screen = TRUE,
-    title = span(
-      'Usage of the Terms "Rookie" and "Boot"',
-      tooltip(
-        bsicons::bs_icon("info-circle"),
-        glue('{rookie_boot_tooltip_text} One instance of "#RookieHeroes" is not shown on the plot or in the table.')
-      )
-    ),
-    nav_spacer(),
-    nav_panel(
-      "Plot",
-      toolbar("Statistic:", toolbar_input_select(
-        "rookie_boot_plot_stat",
-        label = "Statistic",
-        choices = c("Count" = "n", "Average" = "mean"),
-        selected = "mean",
-        tooltip = FALSE
-      )),
-      plotOutput("rookie_boot_plot")
-    ),
-    nav_panel(
-      "Table",
-      toolbar("Filter Rows:", toolbar_input_select(
-        "rookie_boot_tbl_filter",
-        label = "Filter Rows",
-        choices = c("All", '"Boot"' = "boot", '"Rookie"' = "rookie"),
-        selected = "All",
-        tooltip = FALSE
-      )),
-      gt_output("rookie_boot_tbl")
-    )
-  ),
   US_viewers = viewers_stats_UI("viewers_stats_home"),
-  rookie_boot_writers = navset_card_pill(
-    title = span(
-      'Usage of the Terms "Rookie" and "Boot" by Writer',
-      tooltip(
-        bsicons::bs_icon("info-circle"),
-        rookie_boot_tooltip_text
-      )
-    ),
-    nav_spacer(),
-    nav_panel(
-      "Comparison",
-      'The proportion of writers who use "boot" more than "rookie" varies from season to season.',
-      navset_card_pill(
-        title = "Comparing Writers Across Seasons",
-        full_screen = TRUE,
-        nav_spacer(),
-        nav_panel("Plot", plotOutput("rookie_boot_writer_comp_plot")),
-        nav_panel(
-          span("Table", tooltip(bsicons::bs_icon("info-circle"), "This table reports numbers, not proportions, of writers.")),
-          gt_output("rookie_boot_writer_comp_tbl")
-        )
-      ) |> 
-        tagAppendAttributes(class = "navset_navset_card")
-    ),
-    nav_panel(
-      "Table",
-      layout_column_wrap(
-        # width = 1/2,
-        selectInput(
-          "rookie_boot_writers_filter_season",
-          "Filter by Season",
-          choices = 1:8,
-          multiple = TRUE
-        ),
-        checkboxGroupInput(
-          "rookie_boot_writers_filter_term",
-          "Filter by Term",
-          choices = c('"Boot"' = 1, '"Rookie"' = 2),
-        ),
-        uiOutput("rookie_boot_writers_filter_writer")
-      ),
-      gt_output("rookie_boot_writers_tbl")
-    )
-  ),
   episode_titles = card(
     card_header(
       "Word Frequencies in Episode Titles",
@@ -286,13 +208,8 @@ home_panel <- nav_panel(
   row1_layouts[[1]],
   layout_column_wrap(
     width = 1/2,
-    cards_home$rookie_boot,
-    cards_home$US_viewers
-  ),
-  layout_column_wrap(
-    width = 1/2,
     fillable = FALSE,
-    cards_home$rookie_boot_writers,
+    cards_home$US_viewers,
     cards_home$episode_titles
   ),
   layout_column_wrap(
@@ -301,6 +218,140 @@ home_panel <- nav_panel(
   )
 )
 
+## transcripts panel ------------------------------------------------------
+
+### cards -----------------------------------------------------------------
+
+cards_transcripts <- list(
+  scene_headings = card(
+    card_header("Scene Headings", class = "bg-secondary"),
+    layout_column_wrap(
+      card(
+        plotOutput("scene_headings_plot"),
+        full_screen = TRUE,
+        class = "borderless-card"
+      ),
+      card(
+        "There is vast variation in whether and how scene headings were used in episode transcripts. Analysis of scene types would be interesting, but it would need to establish which episode transcripts use scene headings systematically and which episode transcripts use scene headings but do so unsystematically.",
+        gt_output("scene_headings_tbl"),
+        class = "borderless-card"
+      ),
+      style = css(grid_template_columns = "4fr 1fr")
+    )
+  )
+  # scene_headings = navset_card_pill(
+  #   title = "Scene Headings",
+  #   nav_spacer(),
+  #   nav_panel("Plot", plotOutput("scene_headings_plot")),
+  #   nav_panel("Table", gt_output("scene_headings_tbl"))
+  # )
+)
+
+### nav_panel -------------------------------------------------------------
+
+transcripts_panel <- nav_panel(
+  title = "Transcripts",
+  layout_column_wrap(
+    cards_transcripts$scene_headings
+  )
+)
+
+## words panel ------------------------------------------------------------
+
+### cards -----------------------------------------------------------------
+
+rookie_boot_tooltip_text <- '"Rookie" and "boot" include plural, possessive, and plural possessive forms.'
+
+cards_words <- list(
+  rookie_boot = navset_card_pill(
+    full_screen = TRUE,
+    title = span(
+      'Usage of the Terms "Rookie" and "Boot"',
+      tooltip(
+        bsicons::bs_icon("info-circle"),
+        glue('{rookie_boot_tooltip_text} One instance of "#RookieHeroes" is not shown on the plot or in the table.')
+      )
+    ),
+    nav_spacer(),
+    nav_panel(
+      "Plot",
+      toolbar("Statistic:", toolbar_input_select(
+        "rookie_boot_plot_stat",
+        label = "Statistic",
+        choices = c("Count" = "n", "Average" = "mean"),
+        selected = "mean",
+        tooltip = FALSE
+      )),
+      plotOutput("rookie_boot_plot")
+    ),
+    nav_panel(
+      "Table",
+      toolbar("Filter Rows:", toolbar_input_select(
+        "rookie_boot_tbl_filter",
+        label = "Filter Rows",
+        choices = c("All", '"Boot"' = "boot", '"Rookie"' = "rookie"),
+        selected = "All",
+        tooltip = FALSE
+      )),
+      gt_output("rookie_boot_tbl")
+    )
+  ),
+  rookie_boot_writers = navset_card_pill(
+    title = span(
+      'Usage of the Terms "Rookie" and "Boot" by Writer',
+      tooltip(
+        bsicons::bs_icon("info-circle"),
+        rookie_boot_tooltip_text
+      )
+    ),
+    nav_spacer(),
+    nav_panel(
+      "Comparison",
+      'The proportion of writers who use "boot" more than "rookie" varies from season to season.',
+      navset_card_pill(
+        title = "Comparing Writers Across Seasons",
+        full_screen = TRUE,
+        nav_spacer(),
+        nav_panel("Plot", plotOutput("rookie_boot_writer_comp_plot")),
+        nav_panel(
+          span("Table", tooltip(bsicons::bs_icon("info-circle"), "This table reports numbers, not proportions, of writers.")),
+          gt_output("rookie_boot_writer_comp_tbl")
+        )
+      ) |> 
+        tagAppendAttributes(class = "navset_navset_card")
+    ),
+    nav_panel(
+      "Table",
+      layout_column_wrap(
+        # width = 1/2,
+        selectInput(
+          "rookie_boot_writers_filter_season",
+          "Filter by Season",
+          choices = 1:8,
+          multiple = TRUE
+        ),
+        checkboxGroupInput(
+          "rookie_boot_writers_filter_term",
+          "Filter by Term",
+          choices = c('"Boot"' = 1, '"Rookie"' = 2),
+        ),
+        uiOutput("rookie_boot_writers_filter_writer")
+      ),
+      gt_output("rookie_boot_writers_tbl")
+    )
+  )
+)
+
+### nav_panel -------------------------------------------------------------
+
+words_panel <- nav_panel(
+  title = "Words",
+  layout_column_wrap(
+    width = 1/2,
+    cards_words$rookie_boot,
+    cards_words$rookie_boot_writers
+  )
+)
 
 ## characters panel --------------------------------------------------------
 
@@ -554,6 +605,8 @@ ui <- page_navbar(
   nav_spacer(),
   home_panel,
   about_panel,
+  transcripts_panel,
+  words_panel,
   characters_panel,
   ratings_panel
 )
@@ -562,25 +615,27 @@ ui <- page_navbar(
 
 server <- function(input, output, session) {
   
+  pb_max <- 14
+  
   data <- reactive({
     withProgress(
       {
-        tbl_episodes = nanoparquet::read_parquet("transcripts_parquet.parquet")
-        incProgress(1 / 13)
-        tbl_chars = nanoparquet::read_parquet("characters_parquet.parquet")
-        incProgress(1 / 13)
-        tbl_chars_long = nanoparquet::read_parquet("characters_long.parquet")
-        incProgress(1 / 13)
-        tbl_ratings = nanoparquet::read_parquet("episode_ratings.parquet")
-        incProgress(1 / 13)
-        tbl_episodes2 = nanoparquet::read_parquet("episodes_table.parquet")
-        incProgress(1/ 13)
-        tbl_tokens1_raw = nanoparquet::read_parquet("tokens1_raw.parquet")
-        incProgress(7 / 13)
-        tbl_snowball_stopwords = nanoparquet::read_parquet(
-          "snowball_stopwords.parquet"
-        )
-        incProgress(1/ 13)
+        tbl_episodes = read_parquet("transcripts_parquet.parquet")
+        incProgress(1 / pb_max)
+        tbl_chars = read_parquet("characters_parquet.parquet")
+        incProgress(1 / pb_max)
+        tbl_chars_long = read_parquet("characters_long.parquet")
+        incProgress(1 / pb_max)
+        tbl_ratings = read_parquet("episode_ratings.parquet")
+        incProgress(1 / pb_max)
+        tbl_episodes2 = read_parquet("episodes_table.parquet")
+        incProgress(1 / pb_max)
+        tbl_tokens1_raw = read_parquet("tokens1_raw.parquet")
+        incProgress(5 / pb_max)
+        tbl_snowball_stopwords = read_parquet("snowball_stopwords.parquet")
+        incProgress(1 / pb_max)
+        tbl_df_raw = read_parquet("df_raw.parquet")
+        incProgress(3 / pb_max)
         
         list(
           episodes        = tbl_episodes,
@@ -589,7 +644,8 @@ server <- function(input, output, session) {
           ratings         = tbl_ratings,
           episodes2       = tbl_episodes2,
           tokens1_raw     = tbl_tokens1_raw,
-          snowball_stopwords = tbl_snowball_stopwords
+          snowball_stopwords = tbl_snowball_stopwords,
+          df_raw          = tbl_df_raw
         )
       },
       message = "Loading data...",
@@ -597,7 +653,9 @@ server <- function(input, output, session) {
       value = 0
     )
   })
-  
+
+# derived data ------------------------------------------------------------
+
   n_episodes <- reactive(
     data()$episodes |> select(season, episode) |> count(season)
   )
@@ -642,9 +700,6 @@ server <- function(input, output, session) {
       rename(first_name = sp3, last_name = sp4)
   })
   
-  top6_server("top6_home", top6)
-  top6_server("top6_chars_panel", top6)
-  
   filter_characters <- function(
     data,
     filter = c("top6", "main", "recurring", "all")
@@ -667,6 +722,9 @@ server <- function(input, output, session) {
       filter_out(when_all(sp3 == "AARON", sp4 == "MURRAY"))
     
   }
+  
+  top6_server("top6_home", top6)
+  top6_server("top6_chars_panel", top6)
   
   top6_data <- reactive({
     data()$tokens1_raw |>
@@ -791,7 +849,7 @@ server <- function(input, output, session) {
     
   })
   
-## home -------------------------------------------------------------------
+# home --------------------------------------------------------------------
   
   observeEvent(input$reset_season_filter, reset("filter_season"))
   
@@ -874,6 +932,54 @@ server <- function(input, output, session) {
     data()$tokens1_raw |> distinct(teleplay) |> nrow()
   )
   
+# transcripts -------------------------------------------------------------
+  
+  scene_headings <- reactive(data()$df_raw |> filter(type == "scene_heading"))
+  
+  output$scene_headings_plot <- renderPlot({
+    scene_headings() |>
+      count(ep_number, scene_type) |> 
+      mutate(
+        ep_number = ep_number |> 
+          as.character() |> 
+          fct(levels = 1:144 |> as.character()),
+        scene_type = scene_type |> 
+          replace_when(
+            scene_type == "EXT" ~ "Exterior", scene_type == "INT" ~ "Interior"
+          ) |> 
+          fct_relevel("other", after = Inf)
+      ) |> 
+      ggplot(aes(ep_number, n)) +
+      geom_col(fill = teal) +
+      scale_x_discrete(
+        drop = FALSE, breaks = c(1, seq(5, 140, 5), 144) |> as.character()
+      ) +
+      scale_y_continuous(
+        breaks = seq(0, 75, 5), expand = expansion(c(0, 0.05))
+      ) +
+      labs(
+        x = "Episode (as Number in Series)",
+        y = "Number of Scene Headings"
+      ) +
+      gg_theme +
+      theme(axis.text.x = element_text(angle = 90))
+  })
+  
+  output$scene_headings_tbl <- render_gt({
+    scene_headings() |>
+      count(season) |> 
+      rename(scene_headings = n) |> 
+      clean_col_names() |> 
+      gt() |> 
+      cols_align("center", 1) |> 
+      cols_width("Season" ~ px(100)) |> 
+      make_gt_interactive()
+  })
+  
+# words -------------------------------------------------------------------
+  
+  
+  
 # characters -------------------------------------------------------------
   
   output$char_selection <- renderUI({
@@ -955,8 +1061,7 @@ server <- function(input, output, session) {
   
   # output$chars_vec <- renderText(chars_vec())
 
-## ratings ----------------------------------------------------------------
-  
+# ratings -----------------------------------------------------------------
   
   min_rating  <- reactive(ratings()$rating |> min())
   max_rating  <- reactive(ratings()$rating |> max())
@@ -1019,7 +1124,7 @@ server <- function(input, output, session) {
     )
   )
 
-## exp --------------------------------------------------------------------
+# exp ---------------------------------------------------------------------
   
   lm1 <- reactive(lm(rating ~ prop + sp4, data = top6_word_ratings_data()))
   lm2 <- reactive(lm(rating ~ prop * sp4, data = top6_word_ratings_data()))

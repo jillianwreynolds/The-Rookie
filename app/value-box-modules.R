@@ -1,24 +1,45 @@
-median_season_ratings_UI <- function(id, bg = teal2) {
+n_episodes_UI <- function(id, n_seasons, bg = yellow2) {
+  ns <- NS(id)
+  n_seasons <- n_seasons
   value_box(
-    id = id,
-    title = "seasons with a median rating of 7.5 or higher",
-    value = textOutput(NS(id, "seasons")),
-    showcase = bsicons::bs_icon("star"),
+    glue("episodes across {n_seasons} seasons"),
+    textOutput(ns("n_episodes")),
+    showcase = bsicons::bs_icon("camera-reels"),
     theme = value_box_theme(bg = bg),
     class = "value-first"
   )
-  
 }
 
-median_season_ratings_server <- function(id, ratings_stats) {
+n_episodes_server <- function(id, data) {
   moduleServer(id, function(input, output, session) {
-    output$seasons <- renderText(
-      ratings_stats() |> 
-        filter(median >= 7.5) |> 
-        nrow()
-    )
+    
+    output$n_episodes <- renderText(data |> nrow())
+    
   })
-  
+}
+
+n_words_UI <- function(id, bg = medium_orange2) {
+  ns <- NS(id)
+  value_box(
+    value = textOutput(ns("n_words")),
+    "words in the series",
+    theme = value_box_theme(bg = bg),
+    class = "value-first"
+  )
+}
+
+n_words_server <- function(id, n_words) {
+  moduleServer(id, function(input, output, session) {
+    
+    output$n_words <- renderText(
+      n_words() |> 
+        ungroup() |> 
+        summarise(sum = sum(n)) |> 
+        pull(sum) |> 
+        fmt_value(0)
+    )
+    
+  })
 }
 
 rookie_boot_UI <- function(id, term = c("boot", "rookie")) {
@@ -60,30 +81,6 @@ rookie_boot_server <- function(
   })
 }
 
-n_words_UI <- function(id, bg = medium_orange2) {
-  ns <- NS(id)
-  value_box(
-    value = textOutput(ns("n_words")),
-    "words in the series",
-    theme = value_box_theme(bg = bg),
-    class = "value-first"
-  )
-}
-
-n_words_server <- function(id, n_words) {
-  moduleServer(id, function(input, output, session) {
-    
-    output$n_words <- renderText(
-      n_words() |> 
-        ungroup() |> 
-        summarise(sum = sum(n)) |> 
-        pull(sum) |> 
-        fmt_value(0)
-    )
-    
-  })
-}
-
 top6_total_words_UI <- function(id, bg = c("dark_teal", "teal")) {
   ns <- NS(id)
   bg <- match.arg(bg)
@@ -107,3 +104,27 @@ top6_total_words_server <- function(id, top6_data) {
     )
   })
 }
+
+median_season_ratings_UI <- function(id, bg = teal2) {
+  value_box(
+    id = id,
+    title = "seasons with a median rating of 7.5 or higher",
+    value = textOutput(NS(id, "seasons")),
+    showcase = bsicons::bs_icon("star"),
+    theme = value_box_theme(bg = bg),
+    class = "value-first"
+  )
+  
+}
+
+median_season_ratings_server <- function(id, ratings_stats) {
+  moduleServer(id, function(input, output, session) {
+    output$seasons <- renderText(
+      ratings_stats() |> 
+        filter(median >= 7.5) |> 
+        nrow()
+    )
+  })
+  
+}
+

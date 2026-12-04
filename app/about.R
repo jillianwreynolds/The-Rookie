@@ -3,17 +3,17 @@
 
 about_project_cards <- list(
   project = card(
-    card_header("About This Project", class = "bg-secondary"),
+    card_header("About This Project"),
     p(
       "This project uses HTML downloads of episode transcripts from ", tags$a(href="https://the-rookie.fandom.com/", "the-rookie.fandom.com", .noWS = "after", target = "_blank"), ". It uses various ", code("R"), " packages and functions to parse the HTML, extract information, and clean and analyze the data. The tables on this site, such as the Episode Directory, were not a product of manual typing and counting or copying and pasting information from existing lists."
     )
   ),
   status = card(
-    card_header("Project Status", class = "bg-secondary"),
+    card_header("Project Status"),
     "This project is still in progress."
   ),
   objectives = card(
-    card_header("Objectives", class = "bg-secondary"),
+    card_header("Objectives"),
     markdown("
     Explore *The Rookie* with data
     - Exploratory data analysis
@@ -46,21 +46,21 @@ about_project <- accordion_panel(
 
 about_data_cards <- list(
   transcripts = card(
-    card_header("Transcripts", class = "bg-secondary"),
+    card_header("Transcripts"),
     p(
       "Episode transcripts were downloaded as page source (HTML) from ", tags$a(href="https://the-rookie.fandom.com/", "the-rookie.fandom.com", .noWS = "after", target = "_blank"), " on August 6, 2026."
     )
   ),
   characters = card(
-    card_header("Characters", class = "bg-secondary"),
+    card_header("Characters"),
     p("Lists of characters (main, recurring, guest) were scraped from", em("The Rookie", .noWS = "after"), "'s main", tags$a(href="https://en.wikipedia.org/wiki/The_Rookie", "Wikipedia", target = "_blank"), "page between September 10 and 14, 2026.", .noWS = "after")
   ),
   ratings = card(
-    card_header("Episode Ratings", class = "bg-secondary"),
+    card_header("Episode Ratings"),
     p("Episode rating data comes from",  tags$a(href="https://datasets.imdbws.com", "IMDb", target = "_blank"), "data downloaded on July 31, 2026.", .noWS = "after")
   ),
   ep_info = card(
-    card_header("Directors, Writers, and US Viewers", class = "bg-secondary"),
+    card_header("Directors, Writers, and US Viewers"),
     p(
       "Writers, directors, and numbers of US viewers (counted in millions) were scraped from", em("The Rookie", .noWS = "after"),"'s list of episodes", tags$a(href="https://en.wikipedia.org/wiki/List_of_The_Rookie_episodes", "Wikipedia", target = "_blank"), "page on November 28, 2026.", .noWS = "after"
     )
@@ -88,11 +88,11 @@ packages_tooltip <- tooltip(
 
 about_methodology_cards <- list(
   R = card(
-    card_header("R", class = "bg-secondary"),
+    card_header("R"),
     markdown("I use `R`, `RStudio`, and `Quarto` to plan the project and explore and analyze the data. I use the former two for analyzing the data and publishing the results. I use `renv` for package version control. The project combines R, markdown, HTML, CSS, and Bootstrap 5.")
   ),
   github = card(
-    card_header("GitHub", class = "bg-secondary"),
+    card_header("GitHub"),
     "I use GitHub for version tracking and GitHub Pages to publish this website.",
     tags$a(href="https://github.com/jillianwreynolds/The-Rookie/", "GitHub repository", .noWS = "after", target = "_blank")
   ),
@@ -129,11 +129,12 @@ about_methodology_cards <- list(
         - ggplot2
       - targets
       - arrow
+      - tidytext
       - patchwork
     ")
   ),
   notes = card(
-    card_header("Notes", class = "bg-secondary"),
+    card_header("Notes"),
     markdown('
       - Dialogue that was recorded and replayed in an episode may be counted more than once. This includes lines from clips shown after "Previously on *The Rookie*..."
       - Most descriptions within a transcript were transcribed such that I was able to use punctuation or HTML code to mark descriptsions as description. Some descriptions were indistinguishable from dialogue, however. I manually coded many descriptions as description rather than dialogue, but it is possible I have not found all instances.

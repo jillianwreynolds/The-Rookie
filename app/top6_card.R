@@ -1,6 +1,6 @@
 top6_UI <- function(id) {
   card(
-    card_header("Top 6 Speakers of the Series", class = "bg-secondary"),
+    card_header("Top 6 Speakers of the Series"),
     htmlOutput(NS(id, "tbl"))
   )
 }

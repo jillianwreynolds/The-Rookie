@@ -77,3 +77,31 @@ write_episode_titles_tbl <- function(input, output, data, stopwords) {
   gt |> make_gt_interactive(search = TRUE)
   
 }
+
+get_prod_code_diff_text <- function(data) {
+  
+  min <-data |> slice_min(diff)
+  max <- data |> slice_max(diff)
+  
+  if (when_any(nrow(min) > 1, nrow(max) > 1)) {
+    "{The text that goes here needs to be updated.}"
+  } else {
+    n_mismatches <- data |> nrow()
+    mismatches <- glue("{n_mismatches} episodes have a production number different from the episode number")
+    behind <- glue("Most behind: Episode {min$season}x{min$episode} (episode number \U2212 {abs(min$diff)} = production code)")
+    
+    ahead  <- glue("Most ahead:  Episode {max$season}x{max$episode} (episode number + {abs(max$diff)} = production code)")
+    
+    glue("{mismatches}<br><br>{behind}<br>{ahead}")
+  }
+  
+}
+
+write_prod_codes_tbl <- function(data) {
+  data |> 
+    rename(production_code = prod_code, difference = diff) |>
+    clean_col_names() |>
+    gt() |>
+    fmt_date("Release Date", date_style = "m_day_year") |>
+    make_gt_interactive(page_size_default = 13)
+}

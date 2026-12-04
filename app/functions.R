@@ -205,3 +205,24 @@ collapse_gt_groups <- function(gt_tbl) {
     }
   )
 }
+
+#' Pass widths to `grid_template_columns` argument of `css()`
+#'
+#' @param string 
+#'
+#' @returns
+#' @export
+#'
+#' @examples
+#' \dontrun{
+#' layout_column_wrap(
+#'  card("A"),
+#'  card("B"),
+#'  style = css_cols("1fr 3fr")
+#' )
+#' }
+css_cols <- function(string) {
+  
+  css(grid_template_columns = string)
+  
+}

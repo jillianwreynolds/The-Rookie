@@ -88,23 +88,17 @@ home_vbs <- list(
     glue("episodes across {n_seasons} seasons"),
     textOutput("n_episodes"),
     showcase = bsicons::bs_icon("camera-reels"),
-    class = "value-first vb-yellow"
+    theme = value_box_theme(bg = yellow2),
+    class = "value-first"
   ),
   ratings = median_season_ratings_UI("msr_home"),
   n_boot = rookie_boot_UI("n_boot_home", "boot"),
   n_rookie = rookie_boot_UI("n_rookie_home", "rookie"),
   n_words = n_words_UI("n_words_home"),
-  # n_words = value_box(
-  #   "words (approximately) in the series",
-  #   textOutput("n_words"),
-  #   theme = value_box_theme(bg = medium_orange2, fg = dark_teal),
-  #   class = "value-first"
-  # ),
   n_writers = value_box(
     "writers and writing teams",
     textOutput("n_writers"),
-    # showcase = bsicons::bs_icon("alphabet"),
-    theme = value_box_theme(bg = light_green, fg = dark_teal),
+    theme = value_box_theme(bg = light_green),
     class = "value-first"
   )
 )
@@ -334,7 +328,7 @@ cards_words <- list(
 words_vbs <- list(
   n_boot   = rookie_boot_UI("n_boot_words",   "boot"),
   n_rookie = rookie_boot_UI("n_rookie_words", "rookie"),
-  n_words  = n_words_UI("n_words_words")
+  n_words  = n_words_UI("n_words_words", yellow2)
 )
 
 
@@ -439,13 +433,7 @@ cards_characters <- list(
 ### value boxes -----------------------------------------------------------
 
 characters_vbs <- list(
-  top6_total_words = value_box(
-    "words (approximately) spoken by the top 6 speakers of the series",
-    textOutput("top6_total_words"),
-    showcase = bsicons::bs_icon("chat-quote"),
-    theme = value_box_theme(bg = dark_teal),
-    class = "value-first vb-dark"
-  )
+  top6_total_words = top6_total_words_UI("top6_tw_chars")
 )
 
 ### nav_panel -------------------------------------------------------------
@@ -567,8 +555,7 @@ ratings_vbs <- list(
     "Average Rating",
     value = textOutput("average_rating"),
     textOutput("average_rating_eps"),
-    theme = NULL,
-    class = "vb-yellow"
+    theme = value_box_theme(bg = yellow2)
   )
 )
 
@@ -1002,9 +989,7 @@ server <- function(input, output, session) {
     )
   })
   
-  output$top6_total_words <- renderText(
-    top6_data() |> nrow() |> fmt_value(0)
-  )
+  top6_total_words_server("top6_tw_chars", top6_data)
   
   output$words_by_chars <- render_gt(write_words_by_chars_tbl(
       input, output, data()$tokens1_raw, filter_characters

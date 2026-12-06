@@ -264,27 +264,27 @@ list(
     },
     format = "file"
   ),
-  tar_target(
-    df_clean,
-    {
-      transcripts |>
-        read_parquet() |>
-        run_cleaning_pipe(clean = TRUE, char_lookup = lookup_chars) |>
-        left_join(
-          episodes_table |> read_parquet() |> select(-c(ep_number, title)),
-          join_by(season, episode)
-        ) |>
-        write_parquet("data/df_clean.parquet")
-      file.copy(
-        "data/df_clean.parquet", "app/df_clean.parquet", overwrite = TRUE
-      )
-      file.copy("data/df_clean.parquet", "df_clean.parquet", overwrite = TRUE)
-      "data/df_clean.parquet"
-    },
-    format = "file"
-  ),
+  # tar_target(
+  #   df_clean,
+  #   {
+  #     transcripts |>
+  #       read_parquet() |>
+  #       run_cleaning_pipe(clean = TRUE, char_lookup = lookup_chars) |>
+  #       left_join(
+  #         episodes_table |> read_parquet() |> select(-c(ep_number, title)),
+  #         join_by(season, episode)
+  #       ) |>
+  #       write_parquet("data/df_clean.parquet")
+  #     file.copy(
+  #       "data/df_clean.parquet", "app/df_clean.parquet", overwrite = TRUE
+  #     )
+  #     file.copy("data/df_clean.parquet", "df_clean.parquet", overwrite = TRUE)
+  #     "data/df_clean.parquet"
+  #   },
+  #   format = "file"
+  # ),
   tar_map(
-    values = token_values,
+    values = token_values |> filter_out(n == 3) |> filter(version == "raw"),
     names = suffix,
     unlist = TRUE,
     tar_target(
@@ -300,17 +300,43 @@ list(
       format = "file"
     )
   ),
+  # tar_target(
+  #   spacy,
+  #   {
+  #     df_raw |> 
+  #       read_parquet() |> 
+  #       use_spacy_parse() |> 
+  #       write_parquet("data/spacy.parquet")
+  #     file.copy("data/spacy.parquet", "spacy.parquet", overwrite = TRUE)
+  #     file.copy("data/spacy.parquet", "app/spacy.parquet", overwrite = TRUE)
+  #     "data/spacy.parquet"
+  #   },
+  #   format = "file"
+  # )
+
+
+# Derived data ------------------------------------------------------------
+  
   tar_target(
-    spacy,
+    tokens1_bind_freq,
     {
-      df_raw |> 
+      tokens_1_raw |> 
         read_parquet() |> 
-        use_spacy_parse() |> 
-        write_parquet("data/spacy.parquet")
-      file.copy("data/spacy.parquet", "spacy.parquet", overwrite = TRUE)
-      file.copy("data/spacy.parquet", "app/spacy.parquet", overwrite = TRUE)
-      "data/spacy.parquet"
+        bind_freq1() |> 
+        write_parquet("data/tokens1_bind_freq.parquet")
+      file.copy(
+        "data/tokens1_bind_freq.parquet",
+        "app/tokens1_bind_freq.parquet",
+        overwrite = TRUE
+      )
+      file.copy(
+        "data/tokens1_bind_freq.parquet",
+        "tokens1_bind_freq.parquet",
+        overwrite = TRUE
+      )
+      "data/tokens1_bind_freq.parquet"
     },
     format = "file"
   )
+
 )

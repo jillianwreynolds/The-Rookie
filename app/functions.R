@@ -30,6 +30,24 @@ titles_to_string <- function(tbl) {
     str_flatten_comma(last = ", and ")
 }
 
+#' Extract season and episode from ep_ID
+#'
+#' @param data A data frame with an `ep_ID` column.
+#' @param rm_cols If `FALSE`, the default, ep_ID is not removed from the output.
+#'
+#' @returns A data frame with a season column and an episode column.
+#' @export
+#'
+#' @examples
+#' tibble(ep_ID = c("1x16", "5x22", "8x15")) |> separate_ep_ID_col()
+separate_ep_ID_col <- function(data, rm_cols = FALSE) {
+  
+  data |> separate_wider_delim(
+    ep_ID, "x", names = c("season", "episode"), cols_remove = rm_cols
+  )
+  
+}
+
 #' Clean column names for presentation
 #'
 #' Replaces underscores with spaces and converts column names to title cases.

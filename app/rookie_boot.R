@@ -2,7 +2,7 @@ draw_rookie_boot_plot <- function(input, output, data, n_seasons) {
   
   plot <- data |> 
     ggplot(aes(x = season,fill = word)) +
-    scale_x_continuous(breaks = 1:n_seasons) +
+    scale_x_continuous(breaks = 1:n_seasons, minor_breaks = NULL) +
     scale_y_continuous(expand = expansion(c(0, 0.05))) +
     scale_fill_viridis_d(
       end = 0.6, labels = \(x) str_c('"', str_to_title(x), '"')

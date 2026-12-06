@@ -1,9 +1,9 @@
 #' Remove paragraph tags from `markdown()` text
 #'
 #' Passes text to `shiny::markdown()`, removes the paragraph tags (which cause white space in a tooltip), and passes the resulting text to `HTML()`. Note: this function removes only the first paragraph tag and only the last paragraph tag, which may be problematic if `text` includes more than one paragraph.
-#' @param text 
+#' @param text Text using markdown format.
 #'
-#' @returns
+#' @returns HTML for provided text.
 #' @export
 #'
 #' @examples
@@ -57,6 +57,22 @@ clean_col_names <- function(tbl, ...) {
     )
 }
 
+#' Create character column
+#'
+#' @param data A table with first and last name columns.
+#' @param ... Columns to unite.
+#' @param rm Logical for whether to remove the input columns from output.
+#'
+#' @returns
+#' @export
+#'
+#' @examples
+#' tibble(
+#'   first = c("Lucy", "Angela", "Nyla"),
+#'   last = c("Chen", "Lopez", "Harper"),
+#'   x = 1:3
+#' ) |> 
+#' create_chars_col(first, last)
 create_chars_col <- function(data, ..., rm = FALSE) {
   
   data |> 

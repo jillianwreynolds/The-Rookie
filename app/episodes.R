@@ -99,7 +99,6 @@ get_prod_code_diff_text <- function(data) {
 
 write_prod_codes_tbl <- function(data) {
   data |> 
-    relocate(title) |> 
     rename(production_code = prod_code, difference = diff) |>
     clean_col_names() |>
     gt() |>

@@ -741,8 +741,6 @@ server <- function(input, output, session) {
         incProgress(1 / pb_max)
         tbl_ratings = read_parquet("episode_ratings.parquet")
         incProgress(1 / pb_max)
-        tbl_episodes2 = read_parquet("episodes_table.parquet")
-        incProgress(1 / pb_max)
         tbl_tokens1_raw = read_parquet("tokens1_raw.parquet")
         incProgress(5 / pb_max)
         tbl_snowball_stopwords = read_parquet("snowball_stopwords.parquet")
@@ -757,7 +755,6 @@ server <- function(input, output, session) {
           characters      = tbl_chars,
           characters_long = tbl_chars_long,
           ratings         = tbl_ratings,
-          episodes2       = tbl_episodes2,
           tokens1_raw     = tbl_tokens1_raw,
           snowball_stopwords = tbl_snowball_stopwords,
           df_raw          = tbl_df_raw,
@@ -839,8 +836,6 @@ server <- function(input, output, session) {
     
   }
   
-  top6_server("top6_home", top6)
-  top6_server("top6_chars_panel", top6)
   
   top6_data <- reactive({
     data()$tokens1_raw |>
@@ -869,6 +864,12 @@ server <- function(input, output, session) {
       relocate(title, .after = episode) |> 
       arrange(season, episode)
   })
+  
+  ratings_dist <- reactive(
+    data()$ratings |> 
+      group_by(season) |> 
+      count(rating)
+  )
   
   ratings_stats <- reactive({
     data()$ratings |> 
@@ -910,20 +911,13 @@ server <- function(input, output, session) {
         n_episodes() |> rename(number_of_episodes = n), join_by(season)
       ) |> 
       ungroup() |> 
-      filter_out(word == "other") |> 
+      filter_out(word == "other") |>  # One use of "RookieHeroes" (a hashtag)
       mutate(mean = n / number_of_episodes)
   })
   
-  episodes2 <- reactive({
-    data()$episodes2 |>
-      mutate(
-        release_date = release_date |> ymd()
-      )
-  })
-  
   viewers_stats <- reactive({
-    episodes2() |> 
-      filter_out(season == 8) |> 
+    data()$episodes |> 
+      filter_out(is.na(US_viewers)) |> 
       group_by(season) |> 
       summarise(
         min = min(US_viewers, na.rm = TRUE),
@@ -933,15 +927,6 @@ server <- function(input, output, session) {
         max = max(US_viewers, na.rm = TRUE),
         mean = mean(US_viewers, na.rm = TRUE),
         SD = sd(US_viewers, na.rm = TRUE)
-      )
-  })
-  
-  viewers_ratings_data <- reactive({
-    ratings() |> 
-      select(-title) |> 
-      left_join(
-        episodes2() |> select(season, episode, US_viewers),
-        join_by(season, episode)
       )
   })
   
@@ -978,6 +963,9 @@ server <- function(input, output, session) {
   )
   
 # MODULES -----------------------------------------------------------------
+  
+  top6_server("top6_home", top6)
+  top6_server("top6_chars_panel", top6)
   
   n_episodes_server("n_episodes_home", data()$episodes)
   n_episodes_server("n_episodes_transcripts", data()$episodes)
@@ -1052,15 +1040,13 @@ server <- function(input, output, session) {
   )
   
   prod_code_mismatches <- reactive({
-    data()$df_raw |> 
-      distinct(season, episode, .keep_all = TRUE) |> 
-      select(season, episode, prod_code, release_date) |> 
+    data()$episodes |> 
+      select(title, season, episode, prod_code, release_date) |> 
       filter(str_c(season, str_pad(episode, 2, pad = "0")) != prod_code) |> 
       mutate(
         diff = (prod_code |> str_extract(".{2}$") |> as.integer()) - episode,
         .after = prod_code
-      ) |> 
-      left_join(data()$episodes |> select(-ep_number), join_by(season, episode))
+      )
   })
   
   output$prod_code_diff <- renderText(
@@ -1226,20 +1212,6 @@ server <- function(input, output, session) {
     ratings() |> filter(rating == round(mean(rating), 1)) |> titles_to_string()
   )
   
-  output$ratings_stats_plot <- renderPlot(
-    draw_ratings_stats_plot(ratings_stats())
-  )
-  
-  output$ratings_stats_tbl <- render_gt(
-    write_ratings_stats_tbl(ratings_stats())
-  )
-  
-  ratings_dist <- reactive(
-    data()$ratings |> 
-      group_by(season) |> 
-      count(rating)
-  )
-  
   output$ratings_plot <- renderPlot(
     draw_ratings_plot(input, output, ratings_dist())
   )
@@ -1249,6 +1221,14 @@ server <- function(input, output, session) {
   ))
   
   output$ratings_tbl <- render_gt(write_ratings_tbl(input, output, ratings()))
+  
+  output$ratings_stats_plot <- renderPlot(
+    draw_ratings_stats_plot(ratings_stats())
+  )
+  
+  output$ratings_stats_tbl <- render_gt(
+    write_ratings_stats_tbl(ratings_stats())
+  )
   
   output$best_worst_eps_speakers <- renderPlot({
     draw_best_worst_eps_speakers_plot(
@@ -1260,12 +1240,12 @@ server <- function(input, output, session) {
   viewers_stats_server("viewers_stats_ER", viewers_stats)
   
   output$viewers_ratings_plot <- renderPlot(
-    draw_viewers_ratings_plot(viewers_ratings_data())
+    draw_viewers_ratings_plot(ratings())
   )
   
   output$viewers_ratings_cor <- render_gt(
     get_viewers_ratings_cor(
-      episodes2()$US_viewers, ratings()$n_votes, ratings()$rating
+      data()$episodes$US_viewers, ratings()$n_votes, ratings()$rating
     )
   )
 

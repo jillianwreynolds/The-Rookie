@@ -226,21 +226,17 @@ list(
   tar_target(
     transcripts_parquet,
     {
+      path <- "data/transcripts_parquet.parquet"
       transcripts |>
         read_parquet() |> 
-        select(ep_number, ep_ID, season, episode, title) |>
-        write_parquet("data/transcripts_parquet.parquet")
-      file.copy(
-        "data/transcripts_parquet.parquet",
-        "app/transcripts_parquet.parquet",
-        overwrite = TRUE
-      )
-      file.copy(
-        "data/transcripts_parquet.parquet",
-        "transcripts_parquet.parquet",
-        overwrite = TRUE
-      )
-      "data/transcripts_parquet.parquet"
+        select(-c(pdf, html)) |>
+        left_join(
+          episodes_table |> read_parquet() |> select(-c(ep_number, title)),
+          join_by(season, episode)
+        ) |> 
+        write_parquet(path)
+      file_copy(path)
+      path
     },
     format = "file"
   ),

@@ -69,7 +69,7 @@ snowball_stopwords_parqeut|stem|ce12b42098613bce|ec19c3c5c3debae5|2c530c1562a7fb
 df_raw|stem|7b4cd0ce3fedb8b5|dbefbf5ee58a514e|d9ef2d316d92d656|-796806726|data/df_raw.parquet|t20790.9590974576s|s3597290b|3597290|file|local|vector|||57.123||
 tokens_1_raw|stem|66b80e39265a1339|b913af7bf31f164f|9003839801631a9d|-1640023396|data/tokens1_raw.parquet|t20790.9591242516s|s4983588b|4983588|file|local|vector|||2.298||
 tokens_2_raw|stem|89901a398f01c025|d650d4b82803cfdb|9003839801631a9d|-997768465|data/tokens2_raw.parquet|t20790.9591596712s|s10120884b|10120884|file|local|vector|||3.036||
-transcripts_parquet|stem|3823e186e0896700|3725b358c5f59191|810f9fcc873e0dbc|636542482|data/transcripts_parquet.parquet|t20793.9328895948s|s5191b|5191|file|local|vector|||0.033||
+tokens1_bind_freq|stem|f5a27d351d2af1da|957c7bce16209223|8ac12ef738f52058|-759494169|data/tokens1_bind_freq.parquet|t20793.9526032019s|s1853310b|1853310|file|local|vector|||2.706||
 separate_ep_ID_col|function|a84c8cc505c4c7a0
 split_italics_dialogue|function|77dfdb8581d52b52
 men|object|1ed4d2746da52b6d
@@ -102,6 +102,7 @@ unnest_transcripts|function|0b52c16934991eea
 all_caps_start_words|object|81e097765aeb749d
 blue_diamond|object|52daa8ede2a7501a
 parse_episode_html|function|471ac783934e57e3
+file_copy|function|5e93b51c5f88c3fe
 str_range_to_num_range|function|ccbbb1b479e9e04a
 pre_clean_lyrics|function|886551babb9bea54
 clean_scene_headings|function|9b37664230f214c2
@@ -114,7 +115,7 @@ peek_rows|function|6651c0755c3e236f
 symbols_tbl|object|9ae302499a01c3e9
 clean_other|function|b2b604508ee21e05
 create_characters_long|function|26f6ed44d250e270
-.Random.seed|object|3deb059173cbdfaa
+.Random.seed|object|554438b83dec62f7
 red_square|object|03ce8402a6b40ab6
 clean_speaker_name_parts|function|822ee6ad8a99cb14
 blue_square|object|2f4fc6a47762d725
@@ -178,4 +179,4 @@ replace_italics2|function|cfc5575ecb099b0f
 insert_sentinels|function|781d592e7eb8e9b8
 unify_sentinels|function|19e7db5b888a919c
 run_cleaning_pipe|function|717857d243725ab5
-tokens1_bind_freq|stem|f5a27d351d2af1da|957c7bce16209223|8ac12ef738f52058|-759494169|data/tokens1_bind_freq.parquet|t20793.9526032019s|s1853310b|1853310|file|local|vector|||2.706||
+transcripts_parquet|stem|500260d36eb32a64|76f00bc22667da44|2171874e87bfdcbc|636542482|data/transcripts_parquet.parquet|t20794.8227769294s|s12228b|12228|file|local|vector|||0.046||

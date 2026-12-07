@@ -109,6 +109,9 @@ button_css <- glue(
     border-color: {{dark_teal}};
     color: {{dark_teal}};
   }
+  #tf_idf_plot_new_sample {
+  border-color: {{dark_teal}};
+  }
   ",
   .open = "{{",
   .close = "}}"
@@ -148,17 +151,28 @@ slider_css <- glue(
     font-size: 16px;
     color: {{dark_teal}};
   }
+  /* Number above bar showing slider value*/
   .irs--shiny .irs-from,
   .irs--shiny .irs-to,
   .irs--shiny .irs-single {
     font-size: 14px;
-    background-color: {{teal}};
+    background-color: transparent;
+    color: transparent;
     top: -3px
   }
+  /* Min and max values above slider bar */
   .irs--shiny .irs-min, .irs--shiny .irs-max {
-    background: white;
-    color: white;
-    font-size: 1pt
+    background: transparent;
+    color: transparent;
+    font-size: 1pt;
+  }
+  .shiny-input-container:has(#tf_idf_n_eps) .irs--shiny .irs-handle:hover {
+    background: {{dark_teal}};
+    border: {{dark_teal}};
+  }
+  .shiny-input-container:has(#tf_idf_n_eps) .irs--shiny .irs-handle:active {
+    background: {{medium_orange}};
+    border: {{medium_orange}};
   }
   ",
   .open = "{{",

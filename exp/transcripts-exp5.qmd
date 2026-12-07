@@ -190,7 +190,7 @@ tokens1_raw |>
   collect() |> 
   bind_tf_idf(word, ep_ID, n) |> 
   arrange(desc(idf)) |> 
-  slice_head(n = 30) |> 
+  slice_head(n = 10) |> 
   ungroup() |> 
   separate_ep_ID_col() |> 
   filter(season == 1, episode %in% 1:4) |> 
@@ -199,5 +199,295 @@ tokens1_raw |>
   facet_wrap(~ ep_ID, scales = "free") +
   coord_flip()
 
+```
+
+```{r}
+
+tokens1_raw |> 
+  select(season, episode, type, unnested, word) |> 
+  filter(type == "dialogue") |> 
+  filter(when_any(
+    str_detect(unnested, "^P((I)|(1))\'?s?\'?$"),
+    str_detect(word, "^p((ii)|(2))\'?s?\'?"),
+    str_detect(word, "^p((iii)|(3))\'?s?\'?"),
+    str_detect(word, "officer\'?s?\'?"),
+    str_detect(word, "((sarge)|(sergeant))\'?s?\'?"),
+    str_detect(word, "detective\'?s?\'?"),
+    str_detect(word, "lieutenant\'?s?\'?"),
+    str_detect(word, "captain\'?s?\'?$")
+  )) |> 
+  count(word) |> 
+  arrange(word) |> 
+  collect()
+
+```
+
+```{r}
+
+tokens2_raw |> 
+  select(season, episode, type, unnested:word2) |> 
+  filter(type == "dialogue") |> 
+  filter(when_any(
+    when_all(word1 == "police", str_detect(word2, "officer\'?s?\'?")),
+    when_all(word1 == "k9", str_detect(word2, "officer\'?s?\'?")),
+    when_all(word1 == "watch", str_detect(word2, "commander\'?s?\'?")),
+    when_all(word1 == "lieutenant", str_detect(word2, "commander\'?s?\'?")),
+    when_all(word1 == "detective", str_detect(word2, "sergeant\'?s?\'?"))
+  )) |>
+  count(word1, word2) |> 
+  collect()
+
+```
+
+```{r}
+
+ending_pattern <- "\'?s?\'?$"
+
+police_rank_patterns <- str_c(
+    "^p((ii)|(2))", "^p((iii)|(3))", "officer",
+    "sarge", "sergeant", "detective", "lieutenant", "captain",
+    sep = "|"
+  )
+
+police_ranks <- tibble(
+  col = c("unnested", rep_len("word", length(police_rank_patterns) - 1)),
+  pattern = police_rank_patterns
+) |> 
+  mutate(pattern = str_c(pattern, ending_pattern))
+
+tokens1_raw |> 
+  select(season, episode, type, unnested, word) |> 
+  filter(type == "dialogue") |> 
+  collect() |> 
+  filter(when_any(
+    str_detect(unnested, str_c("^P((I)|(1))", ending_pattern)),
+    str_detect(unnested, str_c("^(TO|T\\.O\\.)", ending_pattern)),
+    str_detect(word, str_c("^", police_rank_patterns, ending_pattern))
+  )) |> 
+  count(word) |> 
+  arrange(word)
+
+tokens1_raw |> 
+  select(season, episode, type, unnested, word) |> 
+  filter(type == "dialogue") |> 
+  collect() |> 
+  filter(when_any(
+    str_detect(unnested, str_c("^P((I)|(1))", ending_pattern)),
+    str_detect(word, str_c("^", police_rank_patterns, ending_pattern))
+  )) |> 
+  mutate(word = word |> replace_when(
+    str_detect(word, "^pi$") ~ "p1",
+    str_detect(word, "^p2") ~ "p2",
+    str_detect(word, "^p3") ~ "p3",
+    str_detect(word, "officer") ~ "officer",
+    str_detect(word, "detective") ~ "detective",
+    str_detect(word, "sarge") ~ "seargeant",
+    str_detect(word, "sergeant") ~ "seargeant",
+    str_detect(word, "lieutenant") ~ "lieutenant",
+    str_detect(word, "captain") ~ "captain"
+  )) |> 
+  count(word) |> 
+  arrange(word)
+
+```
+
+```{r}
+
+map2(
+  police_ranks$col, police_ranks$pattern,
+  \(col, pattern) expr(str_detect(!!sym(col), !!pattern))
+)
+
+tokens2_raw |> 
+  select(season, episode, type, unnested:word2) |> 
+  filter(type == "dialogue") |> 
+  collect() |> 
+  filter(when_any(!!!map2(
+  police_ranks$col, police_ranks$pattern,
+  \(col, pattern) expr(str_detect(!!sym(col), !!pattern))
+))) |> 
+  count(word) |> 
+  arrange(word)
+
+```
+
+```{r}
+
+episodes_table
+
+episodes_table |> count(director)
+
+episodes_table |> count(writer)
+
+episodes_table |> 
+  filter_out(is.na(US_viewers)) |> 
+  summarise(
+    min = min(US_viewers),
+    q1 = quantile(US_viewers, 0.25),
+    median = median(US_viewers),
+    q3 = quantile(US_viewers, 0.75),
+    max = max(US_viewers),
+    mean = mean(US_viewers),
+    sd = sd(US_viewers)
+  ) |> 
+  pivot_longer(everything(), names_to = "stat", values_to = "value")
+
+episodes_table |> slice_min(US_viewers)
+
+```
+
+```{r}
+
+tokens1_raw |> 
+  left_join(episodes_table |> select(-title), join_by(season, episode)) |> 
+  arrange(season, episode, line) |> 
+  collect()
+```
+
+```{r}
+
+episodes_table |> count(director, writer) |> arrange(desc(n)) |> collect()
+
+```
+
+```{r}
+
+episodes_table |> 
+  select(season, episode, writer) |> 
+  collect() |> 
+  mutate(
+    writer = writer |> str_remove_all(" (?=:)"),
+    teleplay = if_else(
+      when_all(season == 3, episode == 13),
+      writer |> str_extract("(?<=Teleplay by: ).+(?=\n)"),
+      writer
+    ),
+    story = if_else(
+      when_all(season == 3, episode == 13),
+      writer |> str_extract("(?<=Story by: ).+"),
+      writer
+    )
+  ) |>
+  filter(str_detect(writer, "Tele"))
+
+
+```
+
+```{r}
+
+episodes_table |> 
+  select(director) |> 
+  distinct(director) |> 
+  arrange(director) |> 
+  collect()
+
+```
+
+```{r}
+
+episodes_table |> 
+  select(director) |> 
+  distinct(director) |> 
+  arrange(director) |> 
+  collect() |> 
+  mutate(director = director |> replace_when(
+    str_detect(director, "Yoon Chung") ~ "C. Chi-Yoon Chung",
+    director == "S. J. Main Muñoz" ~ "SJ Main Muñoz",
+    director == "T.K. Shom" ~ "TK Shom"
+  ))
+
+```
+
+```{r}
+
+tokens2_raw |> 
+  filter(type == "dialogue") |> 
+  filter_out(when_all(is.na(word1), is.na(word2))) |>
+  filter_out(when_any(
+    word1 %in% snowball_stopwords$word,
+    word2 %in% snowball_stopwords$word
+  )) |> 
+  count(word1, word2, sort = TRUE) |>  
+  collect()
+
+```
+
+```{r}
+
+tokens3_raw |> 
+  filter(type == "dialogue") |> 
+  filter_out(when_all(is.na(word1), is.na(word2))) |>
+  filter_out(when_any(
+    word1 %in% snowball_stopwords$word,
+    word2 %in% snowball_stopwords$word,
+    word3 %in% snowball_stopwords$word
+  )) |> 
+  count(word1, word2, word3, sort = TRUE) |> 
+  collect()
+
+```
+
+```{r}
+
+tokens1_raw |> 
+  select(ep_ID, type, word) |> 
+  filter(type == "dialogue") |> 
+  group_by(ep_ID) |> 
+  count(word) |> 
+  ungroup() |> 
+  collect() |> 
+  bind_tf_idf(word, ep_ID, n) |> 
+  slice_max(idf)
+
+```
+
+```{r}
+
+tokens1_raw |> 
+  select(ep_ID, type, word) |> 
+  filter(type == "dialogue") |> 
+  group_by(ep_ID) |> 
+  count(word) |> 
+  ungroup() |> 
+  collect() |> 
+  bind_tf_idf(word, ep_ID, n) |> 
+  arrange(desc(tf_idf))
+
+```
+
+```{r}
+
+tokens1_raw |> 
+  select(ep_ID, type, word) |> 
+  filter(type == "dialogue") |> 
+  # group_by(ep_ID) |> 
+  # count(word) |> 
+  count(ep_ID, word) |>
+  # ungroup() |> 
+  collect() |> 
+  bind_tf_idf(word, ep_ID, n) |> 
+  slice_max(tf_idf, n = 10, by = ep_ID) |> 
+  separate_ep_ID_col() |> 
+  # filter(season == 2, episode %in% 1:4) |>
+  filter(ep_ID %in% c("1x16", "5x22", "8x15")) |> 
+  ggplot(aes(fct_reorder(word, tf_idf), tf_idf, fill = ep_ID)) +
+  geom_col(show.legend = FALSE) +
+  facet_wrap(~ ep_ID, ncol = 1, scales = "free_y") +
+  scale_fill_viridis_d() +
+  coord_flip() +
+  gg_theme
+
+```
+
+```{r}
+tokens1_raw |> 
+  select(ep_ID, type, word) |> 
+  filter(type == "dialogue") |> 
+  group_by(ep_ID) |> 
+  count(word) |> 
+  ungroup() |> 
+  collect() |> 
+  bind_tf_idf(word, ep_ID, n) |> 
+  slice_max(tf_idf, n = 10, by = ep_ID)
 ```
 

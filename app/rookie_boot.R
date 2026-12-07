@@ -61,71 +61,6 @@ write_rookie_boot_tbl <- function(input, output, data) {
   
 }
 
-write_rookie_boot_writers_tbl <- function(input, output, data) {
-  
-  tbl <- data
-  
-  if (when_all(
-    length(input$rookie_boot_writers_filter_season) > 0,
-    length(input$rookie_boot_writers_filter_season) != 8
-  )) {
-    tbl <- tbl |> 
-      filter(season %in% input$rookie_boot_writers_filter_season)
-  }
-  
-  if (length(input$rookie_boot_writers_filter_term) == 1) {
-    if (input$rookie_boot_writers_filter_term == 1) {
-      tbl <- tbl |> filter(word == "boot")
-    } else {
-      tbl <- tbl |> filter(word == "rookie")
-    }
-  }
-  
-  if (length(input$rookie_boot_writers_filter_writer) > 0) {
-    tbl <- tbl |> 
-      filter(teleplay %in% input$rookie_boot_writers_filter_writer)
-  }
-  
-  tbl |> 
-    rename(
-      term = word,
-      writer = teleplay,
-      number_of_uses_in_season = n_uses,
-      average_per_episode = mean
-    ) |> 
-    clean_col_names() |> 
-    rename(`Number of Episodes by Writer` = `N Episodes`) |> 
-    gt() |>
-    fmt_number(last_col(), decimals = 2, drop_trailing_zeros = TRUE) |>
-    cols_align("center", 1) |> 
-    make_gt_interactive()
-  
-}
-
-write_rookie_boot_writer_comp_tbl <- function(data) {
-  
-  tbl <- data |> 
-    select(season:n_uses) |>
-    pivot_wider(names_from = word, values_from = n_uses, values_fill = 0) |>
-    mutate(
-      more_boot = if_else(boot > rookie, 1, 0),
-      more_rookie = if_else(boot < rookie, 1, 0),
-      equal = if_else(boot == rookie, 1, 0)
-    ) |> 
-    summarise(across(more_boot:last_col(), ~ sum(.)), .by = season) |> 
-    rename_with(.cols = matches("_"), \(x) {
-      x |> str_replace("(?<=_)(.+)", str_c('"', "\\1", '"'))
-    }) |> 
-    rename(equal_usage = equal) |> 
-    clean_col_names()
-    
-  tbl |>   
-    gt() |> 
-    cols_align("center", 1) |> 
-    make_gt_interactive()
-  
-}
-
 draw_rookie_boot_writer_comp_plot <- function(data) {
   
   tbl <- data |> 
@@ -165,5 +100,70 @@ draw_rookie_boot_writer_comp_plot <- function(data) {
     )) +
     labs(x = "Season", y = "Proportion of Writers", fill = "Usage") +
     gg_theme
+  
+}
+
+write_rookie_boot_writer_comp_tbl <- function(data) {
+  
+  tbl <- data |> 
+    select(season:n_uses) |>
+    pivot_wider(names_from = word, values_from = n_uses, values_fill = 0) |>
+    mutate(
+      more_boot = if_else(boot > rookie, 1, 0),
+      more_rookie = if_else(boot < rookie, 1, 0),
+      equal = if_else(boot == rookie, 1, 0)
+    ) |> 
+    summarise(across(more_boot:last_col(), ~ sum(.)), .by = season) |> 
+    rename_with(.cols = matches("_"), \(x) {
+      x |> str_replace("(?<=_)(.+)", str_c('"', "\\1", '"'))
+    }) |> 
+    rename(equal_usage = equal) |> 
+    clean_col_names()
+    
+  tbl |>   
+    gt() |> 
+    cols_align("center", 1) |> 
+    make_gt_interactive()
+  
+}
+
+write_rookie_boot_writers_tbl <- function(input, output, data) {
+  
+  tbl <- data
+  
+  if (when_all(
+    length(input$rookie_boot_writers_filter_season) > 0,
+    length(input$rookie_boot_writers_filter_season) != 8
+  )) {
+    tbl <- tbl |> 
+      filter(season %in% input$rookie_boot_writers_filter_season)
+  }
+  
+  if (length(input$rookie_boot_writers_filter_term) == 1) {
+    if (input$rookie_boot_writers_filter_term == 1) {
+      tbl <- tbl |> filter(word == "boot")
+    } else {
+      tbl <- tbl |> filter(word == "rookie")
+    }
+  }
+  
+  if (length(input$rookie_boot_writers_filter_writer) > 0) {
+    tbl <- tbl |> 
+      filter(teleplay %in% input$rookie_boot_writers_filter_writer)
+  }
+  
+  tbl |> 
+    rename(
+      term = word,
+      writer = teleplay,
+      number_of_uses_in_season = n_uses,
+      average_per_episode = mean
+    ) |> 
+    clean_col_names() |> 
+    rename(`Number of Episodes by Writer` = `N Episodes`) |> 
+    gt() |>
+    fmt_number(last_col(), decimals = 2, drop_trailing_zeros = TRUE) |>
+    cols_align("center", 1) |> 
+    make_gt_interactive()
   
 }

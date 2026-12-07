@@ -79,6 +79,7 @@ plotly_layout <- function(p, legend_clicks = TRUE, ...) {
   
   defaults <- list(
     dragmode = FALSE,
+    hoverlabel = list(align = "left"),
     xaxis  = list(
       title = list(font = list(size = 14)), tickfont = list(size = 12)
     ),

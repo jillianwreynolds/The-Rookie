@@ -651,7 +651,7 @@ cards_ratings <- list(
       class = "bg-secondary"
     ),
     nav_spacer(),
-    nav_panel("Plot", plotOutput("viewers_ratings_plot")),
+    nav_panel("Plot", plotlyOutput("viewers_ratings_plot")),
     nav_panel(
       title = span("Correlations", tooltip(
         bsicons::bs_icon("info-circle"),
@@ -723,6 +723,8 @@ ratings_panel <- nav_panel(
 ui <- page_navbar(
   theme = rookie_theme,
   tags$style(type = "text/css", css),
+  tags$script(src = "https://cdn.plot.ly/plotly-2.11.1.min.js"),
+    # so multiple plotly plots on a panel will render
   fillable = FALSE,
   navbar_options = navbar_options(bg = dark_teal),
   title = h1(
@@ -1321,7 +1323,7 @@ server <- function(input, output, session) {
   viewers_stats_server("viewers_stats_home", viewers_stats)
   viewers_stats_server("viewers_stats_ER", viewers_stats)
   
-  output$viewers_ratings_plot <- renderPlot(
+  output$viewers_ratings_plot <- renderPlotly(
     draw_viewers_ratings_plot(ratings())
   )
   

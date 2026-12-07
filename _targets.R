@@ -228,7 +228,7 @@ list(
     {
       transcripts |>
         read_parquet() |> 
-        select(ep_number, season, episode, title) |>
+        select(ep_number, ep_ID, season, episode, title) |>
         write_parquet("data/transcripts_parquet.parquet")
       file.copy(
         "data/transcripts_parquet.parquet",

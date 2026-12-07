@@ -394,7 +394,8 @@ cards_words <- list(
   lyrics = navset_card_pill(
     title = "Lyrics",
     nav_spacer(),
-    nav_panel("Plot", plotlyOutput("lyrics_plot")),
+    nav_panel("Plot", plotlyOutput("lyrics_plot")) |> 
+      tagAppendAttributes(class = "legend-toggle-off"),
     nav_panel("Table", gt_output("lyrics_tbl"))
   ),
   tf_idf = card(
@@ -432,6 +433,17 @@ cards_words <- list(
       plotOutput("tf_idf_plot")
     ),
     full_screen = TRUE
+  ),
+  police_titles = navset_card_pill(
+    title = span("Police Titles", tooltip(
+      bsicons::bs_icon("info-circle"),
+    HTML('Titles include plural, possessive, and plural possessive forms. "P1" does not include usages of "rookie" or "boot."<br><br>The plot and table here are based only on occurences of terms (i.e., without context), so some uses of titles may not refer to a police rank or to a character with a certain rank. For example, Jackson asks, "You mean Captain Suspicious?" in episode 2x12.')
+    )),
+    nav_spacer(),
+    nav_panel("Plot", plotlyOutput("police_titles_plot", height = "500px")) |> 
+      tagAppendAttributes(class = "legend-toggle-off"),
+    nav_panel("Table", gt_output("police_titles_tbl")),
+    full_screen = TRUE
   )
 )
 
@@ -464,6 +476,10 @@ words_panel <- nav_panel(
     width = 1/2,
     cards_words$lyrics,
     cards_words$rookie_boot_writers
+  ),
+  layout_column_wrap(
+    width = 1/2,
+    cards_words$police_titles
   ),
   layout_column_wrap(
     width = 1/2,
@@ -726,7 +742,7 @@ ui <- page_navbar(
 
 server <- function(input, output, session) {
   
-  pb_max <- 19
+  pb_max <- 23
   
 # read parquet files ------------------------------------------------------
   
@@ -743,6 +759,8 @@ server <- function(input, output, session) {
         incProgress(1 / pb_max)
         tbl_tokens1_raw = read_parquet("tokens1_raw.parquet")
         incProgress(5 / pb_max)
+        tbl_tokens2_raw = read_parquet("tokens2_raw.parquet")
+        incProgress(5 / pb_max)
         tbl_snowball_stopwords = read_parquet("snowball_stopwords.parquet")
         incProgress(1 / pb_max)
         tbl_df_raw = read_parquet("df_raw.parquet")
@@ -756,6 +774,7 @@ server <- function(input, output, session) {
           characters_long = tbl_chars_long,
           ratings         = tbl_ratings,
           tokens1_raw     = tbl_tokens1_raw,
+          tokens2_raw     = tbl_tokens2_raw,
           snowball_stopwords = tbl_snowball_stopwords,
           df_raw          = tbl_df_raw,
           tokens1_freq    = tbl_tokens1_freq
@@ -962,6 +981,61 @@ server <- function(input, output, session) {
       rename(singer = character)
   )
   
+  police_titles <- reactive({
+    
+    ending_pattern <- "\'?s?\'?$"
+    
+    police_rank_patterns <- str_c(
+      "^p((ii)|(2))", "^p((iii)|(3))", "officer",
+      "sarge", "sergeant", "detective", "lieutenant", "captain",
+      sep = "|"
+    )
+    
+    one_word_titles <- data()$tokens1_raw |> 
+      select(season, episode, type, unnested, word) |> 
+      filter(type == "dialogue") |> 
+      filter(when_any(
+        str_detect(unnested, str_c("^P((I)|(1))", ending_pattern)),
+        str_detect(unnested, str_c("^(TO|T\\.O\\.)", ending_pattern)),
+        str_detect(word, str_c("^", police_rank_patterns, ending_pattern))
+      )) |> 
+      mutate(
+        word = word |> 
+          str_remove("\'?s?\'?$") |> 
+          str_replace("^pi$", "p1") |> 
+          str_replace("t\\.o\\.", "to")
+      ) |> 
+      count(season, word) |> 
+      mutate(
+        word = case_when(
+          str_detect(word, "p\\d") ~ str_to_upper(word),
+          word == "to" ~ "TO",
+          .default = str_to_title(word)
+        ),
+        word1 = ""
+      ) |> 
+      rename(word2 = word) |> 
+      relocate(word1, .before = word2)
+    
+    two_word_titles <- data()$tokens2_raw |> 
+      select(season, episode, type, unnested:word2) |> 
+      filter(type == "dialogue") |> 
+      filter(when_any(
+        # when_all(word1 == "police", str_detect(word2, "officer\'?s?\'?")),
+        # when_all(word1 == "k9", str_detect(word2, "officer\'?s?\'?")),
+        # when_all(word1 == "canine", str_detect(word2, "officer\'?s?\'?")),
+        when_all(word1 == "watch", str_detect(word2, "commander\'?s?\'?")),
+        when_all(word1 == "lieutenant", str_detect(word2, "commander\'?s?\'?")),
+        when_all(word1 == "detective", str_detect(word2, "sergeant\'?s?\'?"))
+      )) |>
+      mutate(word2 = word2 |> str_remove("\'?s?$")) |> 
+      count(season, word1, word2) |> 
+      mutate(across(starts_with("w"), str_to_title))
+    
+    bind_rows(one_word_titles, two_word_titles)
+    
+  })
+  
 # MODULES -----------------------------------------------------------------
   
   top6_server("top6_home", top6)
@@ -1123,6 +1197,14 @@ server <- function(input, output, session) {
   
   output$tf_idf_plot <- renderPlot(
     draw_tf_idf_plot(input, output, data()$tokens1_freq, tf_idf_random_eps)
+  )
+  
+  output$police_titles_plot <- renderPlotly(
+    draw_police_titles_plot(police_titles())
+  )
+  
+  output$police_titles_tbl <- render_gt(
+    write_police_titles_tbl(police_titles())
   )
   
 # characters -------------------------------------------------------------

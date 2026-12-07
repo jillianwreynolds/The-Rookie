@@ -42,16 +42,16 @@ n_words_server <- function(id, n_words) {
   })
 }
 
-rookie_boot_UI <- function(id, term = c("boot", "rookie")) {
+rookie_boot_UI <- function(id, term = c("rookie", "boot")) {
   
   ns <- NS(id)
   term <- match.arg(term)
   
-  if (term == "boot") {
-    text <- 'uses of "boot"'
-    bg   <- "#44015450"
-  } else if (term == "rookie") {
+  if (term == "rookie") {
     text <- 'uses of "rookie"'
+    bg   <- "#44015450"
+  } else if (term == "boot") {
+    text <- 'uses of "boot"'
     bg   <- "#22A88450"
   }
   
@@ -66,7 +66,7 @@ rookie_boot_UI <- function(id, term = c("boot", "rookie")) {
 }
 
 rookie_boot_server <- function(
-    id, term = c("boot", "rookie"), rookie_boot_data
+    id, term = c("rookie", "boot"), rookie_boot_data
 ) {
   term <- match.arg(term)
   moduleServer(id, function(input, output, session) {

@@ -174,8 +174,8 @@ row1_layouts <- {list(
       home_vbs$n_episodes,
       home_vbs$ratings,
       top6_UI("top6_home"),
-      home_vbs$n_boot,
       home_vbs$n_rookie,
+      home_vbs$n_boot,
       home_vbs$n_words
     ),
     style = css(grid_template_columns = "2fr 3fr")
@@ -454,9 +454,9 @@ words_panel <- nav_panel(
     fillable = FALSE,
     layout_column_wrap(
       width = 1/2,
-      words_vbs$n_boot,
+      words_vbs$n_rookie,
       words_vbs$n_words,
-      words_vbs$n_rookie
+      words_vbs$n_boot
     ),
     cards_words$rookie_boot
   ),

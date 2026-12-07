@@ -1,7 +1,8 @@
 draw_rookie_boot_plot <- function(input, output, data, n_seasons) {
   
-  plot <- data |> 
-    ggplot(aes(x = season,fill = word)) +
+  plot <- data |>
+    mutate(word = word |> fct_relevel("rookie")) |> 
+    ggplot(aes(x = season, fill = word)) +
     scale_x_continuous(breaks = 1:n_seasons, minor_breaks = NULL) +
     scale_y_continuous(expand = expansion(c(0, 0.05))) +
     scale_fill_viridis_d(
@@ -31,7 +32,9 @@ draw_rookie_boot_plot <- function(input, output, data, n_seasons) {
       labs(y = "Average Uses per Episode")
   }
   
-  plot + gg_theme + theme(legend.position = "right")
+  plot + 
+    gg_theme + 
+    theme(legend.position = "right")
   
 }
 
@@ -110,7 +113,6 @@ write_rookie_boot_writer_comp_tbl <- function(data) {
       equal = if_else(boot == rookie, 1, 0)
     ) |> 
     summarise(across(more_boot:last_col(), ~ sum(.)), .by = season) |> 
-    # mutate(total = more_boot + more_rookie + equal) |> 
     rename_with(.cols = matches("_"), \(x) {
       x |> str_replace("(?<=_)(.+)", str_c('"', "\\1", '"'))
     }) |> 
@@ -147,58 +149,21 @@ draw_rookie_boot_writer_comp_plot <- function(data) {
         str_replace("(?<=more_)(.+)", str_c('"', "\\1", '"')) |> 
         str_replace_all("_", " ") |> 
         str_to_title() |> 
-        fct_relevel('More "Boot"', "Equal")
+        fct_relevel('More "Rookie"', "Equal")
     )
   
   tbl |> 
     ggplot(aes(season, value, fill = col)) + 
     geom_col() + 
-    scale_y_continuous(expand = expansion(c(0, 0))) +
+    scale_y_continuous(
+      expand = expansion(c(0, 0)), labels = ~ format_value(., lead_zero = FALSE)
+    ) +
     scale_fill_manual(values = c(
-      'More "Boot"'   = "#440154FF",
+      'More "Rookie"' = "#440154FF",
       "Equal"         = "#FDE725FF",
-      'More "Rookie"' = "#22A884FF"
+      'More "Boot"'   = "#22A884FF"
     )) +
     labs(x = "Season", y = "Proportion of Writers", fill = "Usage") +
     gg_theme
-  
-  # coord_flip version
-  # tbl <- data |> 
-  #   select(season:n_uses) |>
-  #   pivot_wider(names_from = word, values_from = n_uses, values_fill = 0) |>
-  #   mutate(
-  #     more_boot = if_else(boot > rookie, 1, 0), 
-  #     more_rookie = if_else(boot < rookie, 1, 0),
-  #     equal = if_else(boot == rookie, 1, 0)
-  #   ) |> 
-  #   summarise(across(more_boot:last_col(), ~ sum(.)), .by = season) |> 
-  #   mutate(
-  #     total = more_boot + more_rookie + equal,
-  #     across(more_boot:equal, ~ . / total, .names = "{.col}_prop")
-  #   ) |> 
-  #   pivot_longer(ends_with("prop"), names_to = "col", values_to =  "value") |> 
-  #   mutate(
-  #     season = season |> as_factor() |> fct_rev(),
-  #     col = col |> 
-  #       str_remove("_prop") |> 
-  #       str_replace("(?<=more_)(.+)", str_c('"', "\\1", '"')) |> 
-  #       str_replace_all("_", " ") |> 
-  #       str_to_title() |> 
-  #       fct_relevel('More "Boot"', "Equal") |> 
-  #       fct_rev()
-  #   )
-  # 
-  # tbl |> 
-  #   ggplot(aes(season, value, fill = col)) + 
-  #   geom_col() + 
-  #   scale_y_continuous(expand = expansion(c(0, 0))) +
-    # scale_fill_manual(values = c(
-    #   'More "Boot"'   = "#440154FF",
-    #   "Equal"         = "#FDE725FF",
-    #   'More "Rookie"' = "#22A884FF"
-    # ), guide = guide_legend(reverse = TRUE)) +
-  #   labs(x = "Season", y = "Proportion of Writers", fill = "Usage") +
-  #   coord_flip() +
-  #   gg_theme
   
 }

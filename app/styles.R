@@ -247,7 +247,7 @@ other_css <- glue(
     --bs-accordion-active-color: {{dark_teal}};
     --bs-accordion-btn-color: {{dark_teal}};
   }
-  #lyrics_plot .legendtoggle {
+  .legend-toggle-off .legendtoggle {
     cursor: default !important;
   }
   ",

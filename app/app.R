@@ -20,6 +20,7 @@ list(
   "viewers_stats.R",
   "viewers_ratings.R",
   "rookie_boot.R",
+  "tf_idf.R",
   "value-box-modules.R",
   "about.R",
   "server-characters.R",
@@ -71,14 +72,18 @@ cards_home <- list(
       ),
       accordion_panel(
         "Words",
-        inline_markdown("
+        inline_markdown('
           - Words
-        ")
+          - Usage of "rookie" and "boot
+          - Words in episode titles
+          - Term frequency-inverse document frequency (TF-IDF)
+        ')
       ),
       accordion_panel(
         "Characters",
         inline_markdown("
           - Words and characters
+          - Characters
         ")
       ),
       accordion_panel(
@@ -391,6 +396,42 @@ cards_words <- list(
     nav_spacer(),
     nav_panel("Plot", plotlyOutput("lyrics_plot")),
     nav_panel("Table", gt_output("lyrics_tbl"))
+  ),
+  tf_idf = card(
+    card_header("Term Frequency-Inverse Document Frequency (TF-IDF)"),
+    layout_sidebar(
+      sidebar = sidebar(
+        radioButtons(
+          "tf_idf_plot_opt",
+          label = "Plot Options",
+          choices = c(
+            "Highest and Lowest Rated Episodes" = "default",
+            "Select Episodes"                   = "select",
+            "Show Random Episodes"              = "random"
+          )
+        ),
+        conditionalPanel(
+          "input.tf_idf_plot_opt == 'select'",
+          selectInput(
+            "tf_idf_select_eps",
+            "Which episodes?",
+            choices = NULL,
+            multiple = TRUE
+          )
+        ),
+        conditionalPanel(
+          "input.tf_idf_plot_opt == 'random'",
+          sliderInput(
+            "tf_idf_n_eps", "How many episodes?", value = 3, min = 1, max = 4
+          ),
+          actionButton("tf_idf_plot_new_sample", "New Episodes", class = "btn-reset")
+        ),
+        bg = teal2,
+        fg = dark_teal
+      ),
+      plotOutput("tf_idf_plot")
+    ),
+    full_screen = TRUE
   )
 )
 
@@ -426,7 +467,8 @@ words_panel <- nav_panel(
   ),
   layout_column_wrap(
     width = 1/2,
-    cards_words$episode_titles
+    cards_words$episode_titles,
+    cards_words$tf_idf
   )
 )
 
@@ -684,7 +726,9 @@ ui <- page_navbar(
 
 server <- function(input, output, session) {
   
-  pb_max <- 14
+  pb_max <- 19
+  
+# read parquet files ------------------------------------------------------
   
   data <- reactive({
     withProgress(
@@ -705,6 +749,8 @@ server <- function(input, output, session) {
         incProgress(1 / pb_max)
         tbl_df_raw = read_parquet("df_raw.parquet")
         incProgress(3 / pb_max)
+        tbl_tokens1_freq = read_parquet("tokens1_bind_freq.parquet")
+        incProgress(5 / pb_max)
         
         list(
           episodes        = tbl_episodes,
@@ -714,7 +760,8 @@ server <- function(input, output, session) {
           episodes2       = tbl_episodes2,
           tokens1_raw     = tbl_tokens1_raw,
           snowball_stopwords = tbl_snowball_stopwords,
-          df_raw          = tbl_df_raw
+          df_raw          = tbl_df_raw,
+          tokens1_freq    = tbl_tokens1_freq
         )
       },
       message = "Loading data...",
@@ -1069,6 +1116,28 @@ server <- function(input, output, session) {
   output$lyrics_plot <- renderPlotly(draw_lyrics_plot(lyrics_data()))
   
   output$lyrics_tbl <- render_gt(write_lyrics_tbl(lyrics_data()))
+  
+  observe({
+    updateSelectInput(
+      session,
+      "tf_idf_select_eps",
+      choices = data()$episodes$ep_ID,
+      selected = c("1x16", "5x22", "8x15")
+    )
+  })
+  
+  tf_idf_random_eps <- reactive({
+    req(input$tf_idf_n_eps)
+    input$tf_idf_plot_new_sample
+    random_episodes <- data()$episodes |> 
+      slice_sample(n = input$tf_idf_n_eps) |> 
+      pull(ep_ID)
+    data()$tokens1_freq |> filter(ep_ID %in% random_episodes)
+  })
+  
+  output$tf_idf_plot <- renderPlot(
+    draw_tf_idf_plot(input, output, data()$tokens1_freq, tf_idf_random_eps)
+  )
   
 # characters -------------------------------------------------------------
   

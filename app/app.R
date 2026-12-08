@@ -446,6 +446,28 @@ cards_words <- list(
       tagAppendAttributes(class = "legend-toggle-off"),
     nav_panel("Table", gt_output("police_titles_tbl")),
     full_screen = TRUE
+  ),
+  call_signs = navset_card_pill(
+    title = span("Call Signs", tooltip(
+      bsicons::bs_icon("info-circle"),
+      HTML('The plot shows only the call signs used at least thrice in the series; call signs used only once are included in the table.<br><br>Call signs that use "L" (e.g., 7-L-20) have been counted as call signs using "Lincoln."')
+    )),
+    nav_spacer(),
+    nav_panel(
+      "Plot",
+      plotlyOutput("call_signs_plot", height = "500px")
+    ) |> 
+      tagAppendAttributes(class = "legend-toggle-off"),
+    nav_panel(
+      "Table",
+      # textOutput("call_signs_incomplete"),
+      gt_output("call_signs_tbl")
+    ),
+    nav_panel(
+      '"Lincoln" vs. "L"',
+      textOutput("call_signs_lincoln_text"),
+      gt_output("call_signs_lincoln_tbl")
+    )
   )
 )
 
@@ -481,7 +503,8 @@ words_panel <- nav_panel(
   ),
   layout_column_wrap(
     width = 1/2,
-    cards_words$police_titles
+    cards_words$police_titles,
+    cards_words$call_signs
   ),
   layout_column_wrap(
     width = 1/2,
@@ -745,7 +768,7 @@ ui <- page_navbar(
 
 server <- function(input, output, session) {
   
-  pb_max <- 23
+  pb_max <- 28
   
 # read parquet files ------------------------------------------------------
   
@@ -764,6 +787,8 @@ server <- function(input, output, session) {
         incProgress(5 / pb_max)
         tbl_tokens2_raw = read_parquet("tokens2_raw.parquet")
         incProgress(5 / pb_max)
+        tbl_tokens3_raw = read_parquet("tokens3_raw.parquet")
+        incProgress(5 / pb_max)
         tbl_snowball_stopwords = read_parquet("snowball_stopwords.parquet")
         incProgress(1 / pb_max)
         tbl_df_raw = read_parquet("df_raw.parquet")
@@ -778,6 +803,7 @@ server <- function(input, output, session) {
           ratings         = tbl_ratings,
           tokens1_raw     = tbl_tokens1_raw,
           tokens2_raw     = tbl_tokens2_raw,
+          tokens3_raw     = tbl_tokens3_raw,
           snowball_stopwords = tbl_snowball_stopwords,
           df_raw          = tbl_df_raw,
           tokens1_freq    = tbl_tokens1_freq
@@ -1231,6 +1257,111 @@ server <- function(input, output, session) {
   output$police_titles_tbl <- render_gt(
     write_police_titles_tbl(police_titles())
   )
+  
+  call_signs <- reactive({
+    middles <- c("adam", "lincoln", "metro", "william")
+    filler_words <- c("uh", "um")
+    data()$tokens3_raw |> 
+      select(season, episode, type, starts_with("word"), teleplay) |> 
+      filter(type == "dialogue", word1 %in% 6:7) |> 
+      filter(when_any(word2 %in% middles, word2 == "l")) |> 
+      mutate(
+        word2 = word2 |> str_to_title(),
+        # "7-Adam-uh-19" in 4x2
+        word3 = word3 |> replace_when(word3 == "uh" ~ "19"),
+        incomplete = word3 %in% filler_words
+      )
+  })
+  
+  output$call_signs_plot <- renderPlotly({
+    data <- call_signs() |> 
+      filter_out(incomplete == TRUE) |> 
+      mutate(
+        word2 = word2 |> replace_when(word2 == "L" ~ "Lincoln"),
+        word3 = word3 |> as.integer()
+      ) |> 
+      count(season, pick(word1:word3)) |> 
+      unite("call_sign", word1, word2, word3, sep = "-", remove = FALSE) |> 
+      arrange(word2, word3) |> 
+      mutate(
+        season = season |> as_factor(),
+        call_sign = call_sign |> fct() |> fct_inorder()
+      ) |> 
+      filter_out(n < 3)
+      
+    plot <- data |> 
+      ggplot(aes(
+        season,
+        n,
+        color = call_sign,
+        fill  = call_sign,
+        text  = str_c(call_sign, "\n", n, " uses")
+      )) +
+      geom_col() +
+      scale_y_continuous(expand = expansion(c(0, 0.05))) +
+      scale_color_viridis_d() +
+      scale_fill_viridis_d() +
+      labs(
+        x = "Season",
+        y = "Number of Uses",
+        color = "Call Sign",
+        fill = "Call Sign"
+      ) +
+      theme_light()
+    
+    plot |> 
+      ggplotly(tooltip = "text") |> 
+      plotly_config() |> 
+      plotly_layout(legend_clicks = FALSE)
+    
+  })
+  
+  output$call_signs_tbl <- render_gt({
+    data         <- call_signs()
+    n_fillers    <- data |> filter(incomplete == TRUE) |> nrow()
+    tbl <- data |>
+      filter_out(word3 == "um") |> 
+      mutate(
+        word2 = word2 |> replace_when(word2 == "L" ~ "Lincoln"),
+        word3 = word3 |> as.integer()
+      ) |>
+      count(word1, word2, word3, sort = TRUE) |>
+      rename(
+        division = word1, unit_type = word2, number = word3
+      ) |> 
+      clean_col_names()
+    tbl |> gt() |> make_gt_interactive()
+  })
+  
+  output$call_signs_incomplete <- renderText({
+    data <- call_signs() |> filter(incomplete == TRUE)
+    n <- data |> nrow()
+    sign <- if (n == 1) "sign" else "signs"
+    glue('{n} incomplete call {sign} ("7-Adam-")')
+      # check for S9
+  })
+  
+  call_signs_lincoln <- reactive({
+    call_signs() |> 
+      filter(str_starts(word2, "L")) |> 
+      count(teleplay, word2) |> 
+      pivot_wider(names_from = word2, values_from = n, values_fill = 0) |> 
+      rename(writer = teleplay)
+  })
+  
+  output$call_signs_lincoln_text <- renderText({
+    both_terms <- call_signs_lincoln() |> filter(when_all(Lincoln != 0, L != 0))
+    writers <- both_terms |> pull(writer) |> str_flatten_comma(", and")
+    glue('If the episode transcriptions accurately reflect whether characters said "Lincoln" or "L" in a call sign, and if the characters\' words accurately reflect the actors\' lines in the scripts, then some writers used "Lincoln," some writers used "L," and {writers} used both.')
+  })
+  
+  output$call_signs_lincoln_tbl <- render_gt({
+    call_signs_lincoln() |> 
+      arrange(desc(Lincoln), desc(L)) |> 
+      clean_col_names() |> 
+      gt() |> 
+      make_gt_interactive(page_size_default = 11)
+  })
   
 # characters -------------------------------------------------------------
   

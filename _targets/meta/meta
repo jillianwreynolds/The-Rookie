@@ -70,6 +70,7 @@ df_raw|stem|7b4cd0ce3fedb8b5|dbefbf5ee58a514e|d9ef2d316d92d656|-796806726|data/d
 tokens_1_raw|stem|66b80e39265a1339|b913af7bf31f164f|9003839801631a9d|-1640023396|data/tokens1_raw.parquet|t20790.9591242516s|s4983588b|4983588|file|local|vector|||2.298||
 tokens_2_raw|stem|89901a398f01c025|d650d4b82803cfdb|9003839801631a9d|-997768465|data/tokens2_raw.parquet|t20790.9591596712s|s10120884b|10120884|file|local|vector|||3.036||
 tokens1_bind_freq|stem|f5a27d351d2af1da|957c7bce16209223|8ac12ef738f52058|-759494169|data/tokens1_bind_freq.parquet|t20793.9526032019s|s1853310b|1853310|file|local|vector|||2.706||
+transcripts_parquet|stem|500260d36eb32a64|76f00bc22667da44|2171874e87bfdcbc|636542482|data/transcripts_parquet.parquet|t20794.8227769294s|s12228b|12228|file|local|vector|||0.046||
 separate_ep_ID_col|function|a84c8cc505c4c7a0
 split_italics_dialogue|function|77dfdb8581d52b52
 men|object|1ed4d2746da52b6d
@@ -115,7 +116,7 @@ peek_rows|function|6651c0755c3e236f
 symbols_tbl|object|9ae302499a01c3e9
 clean_other|function|b2b604508ee21e05
 create_characters_long|function|26f6ed44d250e270
-.Random.seed|object|554438b83dec62f7
+.Random.seed|object|3ee275b748f23a79
 red_square|object|03ce8402a6b40ab6
 clean_speaker_name_parts|function|822ee6ad8a99cb14
 blue_square|object|2f4fc6a47762d725
@@ -163,6 +164,7 @@ make_single_words|function|30d4de49a9b2d880
 purple_square|object|20014f956dfcf583
 orange_square|object|bd1cc631dece4183
 other_proper_nouns|object|356c0c6a8597ad53
+combine_sentiment_lexicons|function|a09cca9b08011534
 bind_freq1|function|b900f58ae4b60019
 separate_at_sentinels|function|a0f4486bd1fa79a3
 clean_multispeaker_names|function|db2095c73855f8d8
@@ -179,4 +181,4 @@ replace_italics2|function|cfc5575ecb099b0f
 insert_sentinels|function|781d592e7eb8e9b8
 unify_sentinels|function|19e7db5b888a919c
 run_cleaning_pipe|function|717857d243725ab5
-transcripts_parquet|stem|500260d36eb32a64|76f00bc22667da44|2171874e87bfdcbc|636542482|data/transcripts_parquet.parquet|t20794.8227769294s|s12228b|12228|file|local|vector|||0.046||
+sentiments|stem|e77d50bcb14681c2|c3a0d3c820e7002d|c8f247c6ba793066|-1795352723|data/sentiments.parquet|t20795.3290426665s|s130085b|130085|file|local|vector|||0.044||

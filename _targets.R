@@ -129,6 +129,17 @@ list(
     },
     format = "file"
   ),
+  tar_target(
+    sentiments,
+    {
+      path <- "data/sentiments.parquet"
+      combine_sentiment_lexicons() |> 
+        write_parquet(path)
+      file_copy(path)
+      path
+    },
+    format = "file"
+  ),
   
 
 # Wikipedia cast and character lists --------------------------------------

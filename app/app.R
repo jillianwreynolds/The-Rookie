@@ -8,6 +8,7 @@ library(bslib)
 library(patchwork)
 library(plotly)
 library(insight)
+library(shinyFeedback)
 
 list(
   "colors.R",
@@ -228,6 +229,7 @@ row1_layouts <- {list(
 
 home_panel <- nav_panel(
   useShinyjs(), # triggers warning about expected contents of nav containers
+  useShinyFeedback(), # also triggers warning
   title = "Home",
   p("By Jillian W. Reynolds", style = "font-size:22px"),
   row1_layouts[[1]],
@@ -1185,6 +1187,19 @@ server <- function(input, output, session) {
       choices = data()$episodes$ep_ID,
       selected = c("1x16", "5x22", "8x15")
     )
+  })
+  
+  observe({
+    if (length(input$tf_idf_select_eps) > 3) {
+      feedbackWarning(
+        inputId = "tf_idf_select_eps",
+        text = "Select 3 or fewer episodes, or expand card to full screen to see x-axis labels clearly.",
+        show = TRUE,
+        color = dark_orange,
+        icon = icon("exclamation-sign", lib = "glyphicon")
+      )
+    }
+    
   })
   
   tf_idf_random_eps <- reactive({

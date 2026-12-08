@@ -33,7 +33,7 @@ about_project_cards <- list(
   )
 )
 
-about_project <- accordion_panel(
+about_project_panel <- accordion_panel(
   title = "Project",
   layout_column_wrap(
     about_project_cards$project,
@@ -62,12 +62,12 @@ about_data_cards <- list(
   ep_info = card(
     card_header("Directors, Writers, and US Viewers"),
     p(
-      "Writers, directors, and numbers of US viewers (counted in millions) were scraped from", em("The Rookie", .noWS = "after"),"'s list of episodes", tags$a(href="https://en.wikipedia.org/wiki/List_of_The_Rookie_episodes", "Wikipedia", target = "_blank"), "page on November 28, 2026.", .noWS = "after"
+      "Directors, writers, and numbers of US viewers (counted in millions) were scraped from", em("The Rookie", .noWS = "after"),"'s list of episodes", tags$a(href="https://en.wikipedia.org/wiki/List_of_The_Rookie_episodes", "Wikipedia", target = "_blank"), "page on November 28, 2026.", .noWS = "after"
     )
   )
 )
 
-about_data <- accordion_panel(
+about_data_panel <- accordion_panel(
   title = "Data",
   layout_column_wrap(
     about_data_cards$transcripts,
@@ -140,10 +140,23 @@ about_methodology_cards <- list(
       - Most descriptions within a transcript were transcribed such that I was able to use punctuation or HTML code to mark descriptsions as description. Some descriptions were indistinguishable from dialogue, however. I manually coded many descriptions as description rather than dialogue, but it is possible I have not found all instances.
       - Transcripts provide only an approximation of writers\' word choice because scripts may include uses of words that were not included in the aired episode.
      ')
+  ),
+  stats = card(
+    card_header("Statistics"),
+    str_c(
+      "n = count",
+      "Min = minimum",
+      "Q1 = first quartile",
+      "Q3 = third quartile",
+      "Max = maximum",
+      "Mean = average",
+      "SD = standard deviation",
+      sep = "<br>"
+    ) |> HTML()
   )
 )
 
-about_methodology <- accordion_panel(
+about_methodology_panel <- accordion_panel(
   title = "Methodology",
   layout_column_wrap(
     about_methodology_cards$R,
@@ -151,14 +164,16 @@ about_methodology <- accordion_panel(
     about_methodology_cards$website,
     about_methodology_cards$analysis
   ),
-  about_methodology_cards$notes
+  layout_column_wrap(
+    about_methodology_cards$notes
+  )
 )
 
 about_panel <- nav_panel(
   "About",
   accordion(
-    about_project,
-    about_data,
-    about_methodology
+    about_project_panel,
+    about_data_panel,
+    about_methodology_panel
   )
 )

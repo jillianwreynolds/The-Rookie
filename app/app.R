@@ -1198,6 +1198,15 @@ server <- function(input, output, session) {
         color = dark_orange,
         icon = icon("exclamation-sign", lib = "glyphicon")
       )
+    } else if (length(input$tf_idf_select_eps) == 0) {
+      feedbackDanger(
+        inputId = "tf_idf_select_eps",
+        text = "Select at least one episode to see a TF-IDF plot.",
+        show = TRUE,
+        color = "red"
+      )
+    } else {
+      hideFeedback("tf_idf_select_eps")
     }
     
   })

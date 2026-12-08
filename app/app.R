@@ -655,10 +655,9 @@ cards_ratings <- list(
     nav_panel(
       title = span("Correlations", tooltip(
         bsicons::bs_icon("info-circle"),
-        "p-values will not sort correctly because values less than .001 begin with \"<\".",
+        inline_markdown('`cor.test` with `method = "pearson"`, `alternative = "two-sided"`, and 95% confidence interval'),
         placement = "top"
       )),
-      markdown('`cor.test` with `method = "pearson"`, `alternative = "two-sided"`, and 95% confidence interval'),
       gt_output("viewers_ratings_cor")
     )
   ),

@@ -16,7 +16,7 @@ inline_markdown <- function(text) {
 
 #' Get column of episode titles as a string
 #'
-#' Cleans episode title column, pulls the columm, and flattens the vector into a string.
+#' Cleans episode title column, pulls the column, and flattens the vector into a string.
 #' @param tbl A tibble containing episode titles and ratings.
 #'
 #' @returns
@@ -62,19 +62,21 @@ separate_ep_ID_col <- function(data, rm_cols = FALSE) {
 #' @examples
 #' tibble(first_name = c("Lucy", "Tim"), last_name  = c("Chen", "Bradford")) |> 
 #'   clean_col_names()
-clean_col_names <- function(tbl, ...) {
-  tbl |> 
-    rename_with(
-      \(x) {
-        x |> 
-          str_replace_all("_", " ") |> 
-          str_to_title() |> 
-          str_replace("(?<= )Of(?= )", "of") |> 
-          str_replace("(?<= )Per(?= )", "per") |> 
-          str_replace("(?<= )In(?= )", "in")
-      },
-      ...
-    )
+clean_col_names <- function(data) {
+  cols <- colnames(data)
+  out <- data |> 
+    rename_with(\(x) {
+      x |> 
+        str_replace_all("_", " ") |> 
+        str_to_title() |> 
+        str_replace("(?<= )Of(?= )", "of") |> 
+        str_replace("(?<= )Per(?= )", "per") |> 
+        str_replace("(?<= )In(?= )", "in")
+    })
+  if ("n" %in% cols) {
+    out <- out |> rename(n = N)
+  }
+  out
 }
 
 #' Create character column

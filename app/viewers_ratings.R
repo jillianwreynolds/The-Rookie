@@ -8,7 +8,7 @@ draw_viewers_ratings_plot <- function(data) {
       color = n_votes,
       text = str_c(
         "Episode ", ep_ID, "\n",
-        n_votes, " votes\n",
+        n_votes |> fmt_value(0), " votes\n",
         "Average rating: ", rating
       )
     )) +
@@ -55,10 +55,11 @@ get_viewers_ratings_cor <- function(x, y, z) {
       Estimate = estimate, p = p.value,
       `95% CI LL` = conf.low, `95% CI UL` = conf.high
     ) |> 
-    mutate(p = p |> format_p(name = NULL)) |> 
     gt() |> 
-    fmt_number(c(Estimate, starts_with("95"))) |> 
-    fmt_number(2:last_col())
+    fmt_number(2:last_col(), drop_leading_zero = TRUE) |>
+    sub_values(
+      columns = p, fn = \(x) x < .001, replacement = "< .001"
+    ) |> 
     cols_align("right", "p") |> 
     make_gt_interactive()
   

@@ -787,53 +787,43 @@ ui <- page_navbar(
 
 server <- function(input, output, session) {
   
-  pb_max <- 28
   
 # read parquet files ------------------------------------------------------
+  
+  parquet_files <- tribble(
+    ~name,                ~file,                          ~weight,
+    "episodes",           "transcripts_parquet.parquet",  1,
+    "characters",         "characters_parquet.parquet",   1,
+    "characters_long",    "characters_long.parquet",      1,
+    "ratings",            "episode_ratings.parquet",      1,
+    "tokens1_raw",        "tokens1_raw.parquet",          5,
+    "tokens2_raw",        "tokens2_raw.parquet",          5,
+    "tokens3_raw",        "tokens3_raw.parquet",          5,
+    "snowball_stopwords", "snowball_stopwords.parquet",   1,
+    "sentiments",         "sentiments.parquet",           1,
+    "df_raw",             "df_raw.parquet",               3,
+    "tokens1_freq",       "tokens1_bind_freq.parquet",    5
+  )
+  
+  pb_max <- sum(parquet_files$weight)
   
   data <- reactive({
     withProgress(
       {
-        tbl_episodes = read_parquet("transcripts_parquet.parquet")
-        incProgress(1 / pb_max)
-        tbl_chars = read_parquet("characters_parquet.parquet")
-        incProgress(1 / pb_max)
-        tbl_chars_long = read_parquet("characters_long.parquet")
-        incProgress(1 / pb_max)
-        tbl_ratings = read_parquet("episode_ratings.parquet")
-        incProgress(1 / pb_max)
-        tbl_tokens1_raw = read_parquet("tokens1_raw.parquet")
-        incProgress(5 / pb_max)
-        tbl_tokens2_raw = read_parquet("tokens2_raw.parquet")
-        incProgress(5 / pb_max)
-        tbl_tokens3_raw = read_parquet("tokens3_raw.parquet")
-        incProgress(5 / pb_max)
-        tbl_snowball_stopwords = read_parquet("snowball_stopwords.parquet")
-        incProgress(1 / pb_max)
-        tbl_df_raw = read_parquet("df_raw.parquet")
-        incProgress(3 / pb_max)
-        tbl_tokens1_freq = read_parquet("tokens1_bind_freq.parquet")
-        incProgress(5 / pb_max)
-        
-        list(
-          episodes        = tbl_episodes,
-          characters      = tbl_chars,
-          characters_long = tbl_chars_long,
-          ratings         = tbl_ratings,
-          tokens1_raw     = tbl_tokens1_raw,
-          tokens2_raw     = tbl_tokens2_raw,
-          tokens3_raw     = tbl_tokens3_raw,
-          snowball_stopwords = tbl_snowball_stopwords,
-          df_raw          = tbl_df_raw,
-          tokens1_freq    = tbl_tokens1_freq
-        )
+        parquet_files |> 
+          pmap(\(name, file, weight) {
+            data <- read_parquet(file)
+            incProgress(weight / pb_max)
+            data
+          }) |> 
+          set_names(parquet_files$name)
       },
       message = "Loading data...",
       detail = "This may take several seconds...",
       value = 0
     )
   })
-
+  
 # derived data ------------------------------------------------------------
 
   n_episodes <- reactive(

@@ -52,3 +52,85 @@ write_sentiment_lexicons_tbl <- function(input, output, afinn, bing, nrc) {
     make_gt_interactive(page_size_default = n_rows)
   
 }
+
+write_character_sentiment_tbl <- function(
+    input, top6_data, stopwords_data, afinn, bing, nrc
+) {
+  
+  lexicon <- switch(
+    input$character_sentiment_tbl_select_lexicon,
+    "afinn" = afinn(),
+    "bing"  = bing(),
+    "nrc"   = nrc()
+  )
+  
+  data <- top6_data() |> 
+    select(season, episode, word, sp3, sp4) |> 
+    mutate(sp4 = sp4 |> str_to_title()) |> 
+    anti_join(stopwords_data, join_by(word))
+  
+  if(length(input$character_sentiment_tbl_char_select) != 0)
+    data <- data |> 
+    filter(sp4 %in% input$character_sentiment_tbl_char_select)
+  
+  # Group data if more than 1 character is selected
+  if (length(input$character_sentiment_tbl_char_select) > 1) {
+    data <- data |> group_by(sp4)
+  }
+  
+  rel <- if (input$character_sentiment_tbl_select_lexicon == "nrc") {
+    "many-to-many"
+  } else {
+    "many-to-one"
+  }
+  
+  count_sentiments <- data |> 
+    count(word) |> 
+    left_join(lexicon, join_by(word), relationship = rel) |> 
+    count(sentiment)
+  
+  stats <- count_sentiments |> 
+    mutate(total = sum(n), prop = n / total) |> 
+    select(-total)
+  
+  # Filter by sentiment
+  if (length(input$character_sentiment_tbl_filter_sentiment) != 0) {
+    if (input$character_sentiment_tbl_select_lexicon == "afinn") {
+      stats <- stats |> mutate(sentiment = sentiment |> as.character())
+    }
+    if ("NA" %in% input$character_sentiment_tbl_filter_sentiment) {
+      stats <- stats |> 
+        filter(when_any(
+          sentiment %in% input$character_sentiment_tbl_filter_sentiment,
+          is.na(sentiment)
+        ))
+    } else {
+      stats <- stats |> 
+        filter(sentiment %in% input$character_sentiment_tbl_filter_sentiment)
+    }
+  }
+  
+  if (input$character_sentiment_tbl_ungroup) {
+    stats <- stats |> ungroup()
+  }
+  
+  gt <- stats |> 
+    gt() |> 
+    fmt_number(n, decimals = 0) |> 
+    fmt_percent(prop)
+  
+  # Default page size depending on whether data is grouped
+  if (input$character_sentiment_tbl_ungroup) {
+    n_rows <- 11
+  }
+  if (!input$character_sentiment_tbl_ungroup) {
+    n_rows <- if (input$character_sentiment_tbl_select_lexicon == "bing") {
+      2
+    } else {
+      1
+    }
+  }
+  
+  gt |> make_gt_interactive(page_size_default = n_rows, page_sizes = 1:6)
+  
+}

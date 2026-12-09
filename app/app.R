@@ -38,6 +38,19 @@ list(
 n_seasons <- 8
 
 
+apco <- tibble(lower = c(
+  "adam",  "boy",    "charles", "david", "edward",
+  "frank", "george", "henry",   "ida",   "john",
+  "king",  "lincoln", "mary",   "nora",  "ocean",
+  "paul",  "queen",   "robert", "sam",   "tom",
+  "union", "victor",  "william", "x-ray", "young",
+  "zebra"
+)) |> 
+  mutate(upper = lower |> str_to_title(), .before = 1)
+
+apco_upper_pattern <- apco$upper |> str_flatten("|") %>% str_c("(", ., ")")
+apco_lower_pattern <- apco$lower |> str_flatten("|") %>% str_c("(", ., ")")
+
 # UI nav_panels -----------------------------------------------------------
 
 ## home panel --------------------------------------------------------------
@@ -450,12 +463,18 @@ cards_words <- list(
   call_signs = navset_card_pill(
     title = span("Call Signs", tooltip(
       bsicons::bs_icon("info-circle"),
-      HTML('The plot shows only the call signs used at least thrice in the series; call signs used only once are included in the table.<br><br>Call signs that use "L" (e.g., 7-L-20) have been counted as call signs using "Lincoln."')
+      HTML('The plots for "Adam" and "Lincoln" call signs show only the call signs used at least thrice in the series; call signs used only once are included in the table.<br><br>For the plots and table, call signs that use "L" (e.g., 7-L-20) or "Air" have been counted as call signs using "Lincoln" or "Airship," respectively.')
     )),
     nav_spacer(),
     nav_panel(
       "Plot",
-      plotlyOutput("call_signs_plot", height = "500px")
+      toolbar("Unit Types:", toolbar_input_select(
+        "call_signs_plot_unit_type",
+        label = "Unit Types",
+        choices = c('"Adam" and "Lincoln"' = 1, "Other" = 2),
+        tooltip = FALSE
+      )),
+      plotlyOutput("call_signs_plot", height = "550px")
     ) |> 
       tagAppendAttributes(class = "legend-toggle-off"),
     nav_panel(
@@ -464,9 +483,9 @@ cards_words <- list(
       gt_output("call_signs_tbl")
     ),
     nav_panel(
-      '"Lincoln" vs. "L"',
-      textOutput("call_signs_lincoln_text"),
-      gt_output("call_signs_lincoln_tbl")
+      'Word vs. Letter for Unit Type',
+      htmlOutput("call_signs_word_letter_text"),
+      gt_output("call_signs_word_letter_tbl")
     )
   )
 )
@@ -1258,7 +1277,7 @@ server <- function(input, output, session) {
     write_police_titles_tbl(police_titles())
   )
   
-  call_signs <- reactive({
+  regular_call_signs <- reactive({
     middles <- c("adam", "lincoln", "metro", "william")
     filler_words <- c("uh", "um")
     data()$tokens3_raw |> 
@@ -1273,95 +1292,71 @@ server <- function(input, output, session) {
       )
   })
   
-  output$call_signs_plot <- renderPlotly({
-    data <- call_signs() |> 
-      filter_out(incomplete == TRUE) |> 
-      mutate(
-        word2 = word2 |> replace_when(word2 == "L" ~ "Lincoln"),
-        word3 = word3 |> as.integer()
-      ) |> 
-      count(season, pick(word1:word3)) |> 
-      unite("call_sign", word1, word2, word3, sep = "-", remove = FALSE) |> 
-      arrange(word2, word3) |> 
-      mutate(
-        season = season |> as_factor(),
-        call_sign = call_sign |> fct() |> fct_inorder()
-      ) |> 
-      filter_out(n < 3)
-      
-    plot <- data |> 
-      ggplot(aes(
-        season,
-        n,
-        color = call_sign,
-        fill  = call_sign,
-        text  = str_c(call_sign, "\n", n, " uses")
-      )) +
-      geom_col() +
-      scale_y_continuous(expand = expansion(c(0, 0.05))) +
-      scale_color_viridis_d() +
-      scale_fill_viridis_d() +
-      labs(
-        x = "Season",
-        y = "Number of Uses",
-        color = "Call Sign",
-        fill = "Call Sign"
-      ) +
-      theme_light()
+  other_call_signs <- reactive({
+    other_call_sign_patterns <- c(
+      "(?:^|\\s)(?:Adam|Lincoln|L|RA)-\\d+",
+      "(?:^|\\s)Air(ship)?[\\-\\s]\\d+"
+    ) |> 
+      str_flatten("|")
     
-    plot |> 
-      ggplotly(tooltip = "text") |> 
-      plotly_config() |> 
-      plotly_layout(legend_clicks = FALSE)
+    data()$df_raw |> 
+      filter(type == "dialogue") |> 
+      select(season, episode, transcript, teleplay) |> 
+      filter(str_detect(transcript, other_call_sign_patterns)) |> 
+      collect() |> 
+      mutate(
+        call_sign = str_extract_all(transcript, other_call_sign_patterns)
+      ) |> 
+      select(-transcript) |> 
+      unnest_longer(call_sign) |> 
+      mutate(call_sign = call_sign |> str_trim()) |> 
+      separate_wider_delim(
+        call_sign,
+        delim = regex("[- ]"),
+        names = c("word2", "word3")
+      ) |> 
+      # relocate(call_sign, .after = episode) |> 
+      relocate(teleplay, .after = last_col())
+  })
+  
+  call_signs <- reactive({
+    
+    regular <- regular_call_signs() |> filter_out(word3 == "um")
+    
+    other <- other_call_signs()
+    
+    data <- bind_rows(regular, other) |> 
+      mutate(word3 = word3 |> as.integer())
     
   })
   
-  output$call_signs_tbl <- render_gt({
-    data         <- call_signs()
-    n_fillers    <- data |> filter(incomplete == TRUE) |> nrow()
-    tbl <- data |>
-      filter_out(word3 == "um") |> 
-      mutate(
-        word2 = word2 |> replace_when(word2 == "L" ~ "Lincoln"),
-        word3 = word3 |> as.integer()
-      ) |>
-      count(word1, word2, word3, sort = TRUE) |>
-      rename(
-        division = word1, unit_type = word2, number = word3
-      ) |> 
-      clean_col_names()
-    tbl |> gt() |> make_gt_interactive()
-  })
-  
-  output$call_signs_incomplete <- renderText({
-    data <- call_signs() |> filter(incomplete == TRUE)
-    n <- data |> nrow()
-    sign <- if (n == 1) "sign" else "signs"
-    glue('{n} incomplete call {sign} ("7-Adam-")')
-      # check for S9
-  })
-  
-  call_signs_lincoln <- reactive({
+  call_signs_word_letter <- reactive({
     call_signs() |> 
-      filter(str_starts(word2, "L")) |> 
+      filter(str_detect(word2, "^(L|Ai)")) |> 
       count(teleplay, word2) |> 
       pivot_wider(names_from = word2, values_from = n, values_fill = 0) |> 
+      relocate(L, .after = Lincoln) |> 
+      relocate(Air, .after = Airship) |> 
       rename(writer = teleplay)
   })
   
-  output$call_signs_lincoln_text <- renderText({
-    both_terms <- call_signs_lincoln() |> filter(when_all(Lincoln != 0, L != 0))
-    writers <- both_terms |> pull(writer) |> str_flatten_comma(", and")
-    glue('If the episode transcriptions accurately reflect whether characters said "Lincoln" or "L" in a call sign, and if the characters\' words accurately reflect the actors\' lines in the scripts, then some writers used "Lincoln," some writers used "L," and {writers} used both.')
-  })
+  output$call_signs_plot <- renderPlotly(
+    draw_call_signs_plot(input, output, call_signs())
+  )
   
-  output$call_signs_lincoln_tbl <- render_gt({
-    call_signs_lincoln() |> 
-      arrange(desc(Lincoln), desc(L)) |> 
-      clean_col_names() |> 
-      gt() |> 
-      make_gt_interactive(page_size_default = 11)
-  })
+  output$call_signs_tbl <- render_gt(write_call_signs_tbl(call_signs()))
+  
+  output$call_signs_incomplete <- renderText(
+    glue_call_signs_incomplete_text(regular_call_signs())
+  )
+  
+  output$call_signs_word_letter_text <- renderText(
+    glue_call_signs_word_letter_text(call_signs_word_letter())
+  )
+  
+  output$call_signs_word_letter_tbl <- render_gt(
+    write_call_signs_word_letter_tbl(call_signs_word_letter())
+  )
   
 # characters -------------------------------------------------------------
   

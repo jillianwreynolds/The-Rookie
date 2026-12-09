@@ -124,10 +124,14 @@ write_character_sentiment_tbl <- function(
     n_rows <- 11
   }
   if (!input$character_sentiment_tbl_ungroup) {
-    n_rows <- if (input$character_sentiment_tbl_select_lexicon == "bing") {
-      2
+    n_rows <- if (length(input$character_sentiment_tbl_char_select) == 0) {
+      11
     } else {
-      1
+      if (input$character_sentiment_tbl_select_lexicon == "bing") {
+        2
+      } else {
+        1
+      }
     }
   }
   

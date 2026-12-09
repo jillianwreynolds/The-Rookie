@@ -235,7 +235,27 @@ make_gt_interactive <- function(
 
 
 # Modified SamR's function from https://stackoverflow.com/questions/79630221/gt-groupname-col-option-initially-closed
-# 
+
+#' Collapsed groups as default
+#'
+#' When data is grouped, add `collapse_gt_groups()` to the end of the pipe so that the groups are collapsed by default. Use requires `renderUI` in server and `uiOutput` in UI because it returns an `htmltools` tag object.
+#' @param gt_tbl A `gt_tbl`.
+#'
+#' @returns A `gt_tbl` as an htmltools tag object; use `renderUI` in server and `uiOutput` in UI.
+#' @export
+#'
+#' @examples
+#' \dontrun{
+#' tibble(
+#'  x = rep(1:3, each = 5),
+#'  letters = letters[1:15],
+#'  LETTERS = LETTERS[1:15]
+#' ) |> 
+#' group_by(x) |> 
+#'   gt() |> 
+#'   make_gt_interactive() |> 
+#'   collapse_gt_groups()
+#' }
 collapse_gt_groups <- function(gt_tbl) {
   gt_tbl <- gt:::as.tags.gt_tbl(gt_tbl)
   gt_tbl$children <- lapply(
@@ -248,6 +268,7 @@ collapse_gt_groups <- function(gt_tbl) {
       l
     }
   )
+  gt_tbl
 }
 
 #' Pass widths to `grid_template_columns` argument of `css()`

@@ -61,6 +61,8 @@ sentiment_lexicons <- c("afinn", "bing", "nrc")
 
 ### cards ------------------------------------------------------------------
 
+#### pages accordion ------------------------------------------------------
+
 website_pages_accordion <- accordion(
   open     = FALSE,
   multiple = FALSE,
@@ -91,6 +93,8 @@ website_pages_accordion <- accordion(
     inline_markdown('
           - Words
           - Usage of "rookie" and "boot
+          - Police titles
+          - Call signs
           - Words in episode titles
           - Term frequency-inverse document frequency (TF-IDF)
         ')
@@ -119,6 +123,8 @@ website_pages_accordion <- accordion(
         ")
   )
 )
+
+#### card list ------------------------------------------------------------
 
 cards_home <- list(
   pages = card(
@@ -856,8 +862,8 @@ server <- function(input, output, session) {
     "characters_long",    "characters_long.parquet",      1,
     "ratings",            "episode_ratings.parquet",      1,
     "tokens1_raw",        "tokens1_raw.parquet",          5,
-    "tokens2_raw",        "tokens2_raw.parquet",          5,
-    "tokens3_raw",        "tokens3_raw.parquet",          5,
+    "tokens2_raw",        "tokens2_raw.parquet",          9,
+    "tokens3_raw",        "tokens3_raw.parquet",          12,
     "snowball_stopwords", "snowball_stopwords.parquet",   1,
     "sentiments",         "sentiments.parquet",           1,
     "df_raw",             "df_raw.parquet",               3,

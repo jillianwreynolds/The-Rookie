@@ -61,60 +61,69 @@ sentiment_lexicons <- c("afinn", "bing", "nrc")
 
 ### cards ------------------------------------------------------------------
 
-cards_home <- list(
-  pages = card(
-    card_header("Website Pages"),
-    {accordion(
-      open = FALSE,
-      accordion_panel(
-        "Home",
-        inline_markdown("
+website_pages_accordion <- accordion(
+  open     = FALSE,
+  multiple = FALSE,
+  accordion_panel(
+    "Home",
+    inline_markdown("
           - Series overview information
           - Episodes
         ")
-      ),
-      accordion_panel(
-        "About",
-        inline_markdown("
+  ),
+  accordion_panel(
+    "About",
+    inline_markdown("
           - Project
           - Data
           - Methodology
         ")
-      ),
-      accordion_panel(
-        "Transcripts",
-        inline_markdown("
+  ),
+  accordion_panel(
+    "Transcripts",
+    inline_markdown("
         Transcripts and variations in transcription
           - Scene headings
         ")
-      ),
-      accordion_panel(
-        "Words",
-        inline_markdown('
+  ),
+  accordion_panel(
+    "Words",
+    inline_markdown('
           - Words
           - Usage of "rookie" and "boot
           - Words in episode titles
           - Term frequency-inverse document frequency (TF-IDF)
         ')
-      ),
-      accordion_panel(
-        "Characters",
-        inline_markdown("
+  ),
+  accordion_panel(
+    "Characters",
+    inline_markdown("
           - Words and characters
           - Characters
         ")
-      ),
-      accordion_panel(
-        "Episode Ratings",
-        inline_markdown("
+  ),
+  accordion_panel(
+    "Sentiments",
+    inline_markdown("
+          - Sentiment lexicons
+          - Sentiment by character
+        ")
+  ),
+  accordion_panel(
+    "Episode Ratings",
+    inline_markdown("
           - Episode ratings
           - Words and ratings
           - Viewers and ratings
           - Words, viewers, and ratings
         ")
-      ),
-      multiple = FALSE
-    )},
+  )
+)
+
+cards_home <- list(
+  pages = card(
+    card_header("Website Pages"),
+    website_pages_accordion,
     class = "card-dark"
   ),
   directory = card(

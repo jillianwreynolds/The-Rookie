@@ -15,6 +15,7 @@ list(
   "themes.R",
   "styles.R",
   "functions.R",
+  "modules.R",
   "top6_card.R",
   "episodes.R",
   "words.R",
@@ -27,6 +28,7 @@ list(
   "server-characters.R",
   "draw_chars_gender_plot.R",
   "top6_stats.R",
+  "sentiments.R",
   "ratings.R",
   "ratings_stats.R",
   "draw_best_worst_eps_speakers_plot.R",
@@ -50,6 +52,8 @@ apco <- tibble(lower = c(
 
 apco_upper_pattern <- apco$upper |> str_flatten("|") %>% str_c("(", ., ")")
 apco_lower_pattern <- apco$lower |> str_flatten("|") %>% str_c("(", ., ")")
+
+sentiment_lexicons <- c("afinn", "bing", "nrc")
 
 # UI nav_panels -----------------------------------------------------------
 
@@ -644,6 +648,51 @@ characters_panel <- nav_panel(
   )
 )
 
+## sentiments panel -------------------------------------------------------
+
+### cards -----------------------------------------------------------------
+
+sentiments_cards <- list(
+  lexicons = card(
+    card_header("Sentiment Lexicons"),
+    checkboxGroupInput(
+      "sentiment_lexicons_tbl_select",
+      label = "Lexicons",
+      choices = sentiment_lexicons,
+      selected = sentiment_lexicons
+    ),
+    gt_output("sentiment_lexicons_tbl")
+  ),
+  characters = card(
+    card_header("Sentiment by Character"),
+    layout_column_wrap(
+      width = 1/2,
+      selectInput_top6_characters_UI("character_sentiment_tbl_char_select"),
+      checkboxInput("character_sentiment_tbl_ungroup", "Ungroup rows"),
+      radioButtons(
+        "character_sentiment_tbl_select_lexicon",
+        "Lexicon",
+        choices = sentiment_lexicons,
+        selected = "bing"
+      ),
+      selectInput_sentiment_UI("character_sentiment_tbl_filter_sentiment")
+    ),
+    gt_output("character_sentiment_tbl"),
+    fill = FALSE
+  )
+)
+
+### nav_panel -------------------------------------------------------------
+
+sentiments_panel <- nav_panel(
+  title = "Sentiments",
+  layout_column_wrap(
+    width = 1/2,
+    sentiments_cards$lexicons,
+    sentiments_cards$characters
+  )
+)
+
 ## ratings panel -----------------------------------------------------------
 
 ### cards ------------------------------------------------------------------
@@ -780,6 +829,7 @@ ui <- page_navbar(
   transcripts_panel,
   words_panel,
   characters_panel,
+  sentiments_panel,
   ratings_panel
 )
 
@@ -1074,6 +1124,32 @@ server <- function(input, output, session) {
     
   })
   
+  filter_sentiments <- function(data, lex = c("afinn", "bing", "nrc"), keep_lex = TRUE) {
+    
+    lex <- match.arg(lex)
+    data <- data |> filter(lexicon == lex)
+    
+    if (keep_lex) {
+      data <- data |> select(word, matches(lex), lexicon)
+    } else {
+      data <- data |> select(word, matches(lex))
+    }
+    
+    data |> 
+      rename_with(.cols = matches("sen"), ~ str_remove(., str_c("_", lex)))
+  }
+  
+  afinn <- reactive({
+    data()$sentiments |> filter_sentiments("afinn")
+  })
+  bing <- reactive({
+    data()$sentiments |> filter_sentiments("bing")
+  })
+  nrc <- reactive({
+    data()$sentiments |> filter_sentiments("nrc")
+  })
+  
+  
 # MODULES -----------------------------------------------------------------
   
   top6_server("top6_home", top6)
@@ -1094,6 +1170,17 @@ server <- function(input, output, session) {
   
   median_season_ratings_server("msr_home", ratings_stats)
   median_season_ratings_server("msr_ratings", ratings_stats)
+  
+  selectInput_top6_characters_server(
+    "character_sentiment_tbl_char_select", top6, "all"
+  )
+  
+  selectInput_sentiment_server(
+    "character_sentiment_tbl_filter_sentiment",
+    lexicon = reactive(input$character_sentiment_tbl_select_lexicon),
+    selected_choices = "all",
+    afinn, bing, nrc
+  )
   
 # home --------------------------------------------------------------------
   
@@ -1414,6 +1501,19 @@ server <- function(input, output, session) {
   })
   
   output$top6_stats <- write_top6_summary_stats_tbl(input, output, top6_data())
+  
+  
+# sentiments --------------------------------------------------------------
+  
+  output$sentiment_lexicons_tbl <- render_gt(
+    write_sentiment_lexicons_tbl(input, output, afinn, bing, nrc)
+  )
+  
+  output$character_sentiment_tbl <- render_gt(
+    write_character_sentiment_tbl(
+      input, top6_data, data()$snowball_stopwords, afinn, bing, nrc
+    )
+  )
   
 # ratings -----------------------------------------------------------------
   

@@ -22,9 +22,9 @@ gg_theme <- theme_light() +
     legend.text  = element_text(size = 13)
   )
 
-gg_facet_strips <- function(fill = dark_teal, color = "white") {
+gg_facet_strips <- function(fill = dark_teal, color = "white", size = 14) {
   theme(
-    strip.text = element_text(size = 14, color = color),
+    strip.text = element_text(size = size, color = color),
     strip.background = element_rect(fill = fill)
   )
 }

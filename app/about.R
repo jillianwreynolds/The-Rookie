@@ -1,5 +1,6 @@
-
 # Project -----------------------------------------------------------------
+
+## cards ------------------------------------------------------------------
 
 about_project_cards <- list(
   project = card(
@@ -33,6 +34,8 @@ about_project_cards <- list(
   )
 )
 
+## panel ------------------------------------------------------------------
+
 about_project_panel <- accordion_panel(
   title = "Project",
   layout_column_wrap(
@@ -43,6 +46,20 @@ about_project_panel <- accordion_panel(
 )
 
 # Data --------------------------------------------------------------------
+
+## cards ------------------------------------------------------------------
+
+lexicon_citations <- glue('
+<p></p>
+{markdown("**AFINN**")}
+<div class="csl-entry" data-csl-entry-id="Nielsen">Nielsen, F. &Auml;. (2011). A new Evaluation of a word list for sentiment analysis in microblogs. <em>CoRR</em>, <em>abs/1103.2903</em>. <a href="http://arxiv.org/abs/1103.2903">http://arxiv.org/abs/1103.2903</a></div>
+<p></p>
+{markdown("**Bing**")}
+<div class="csl-entry" data-csl-entry-id="Hu04">Hu, M., &amp; Liu, B. (2004). Mining and Summarizing Customer Reviews. <em>Proceedings of the Tenth ACM SIGKDD International Conference on Knowledge Discovery and Data Mining</em>, 168&ndash;177. <a href="https://doi.org/10.1145/1014052.1014073">https://doi.org/10.1145/1014052.1014073</a></div>
+<p></p>
+{markdown("**NRC**")}
+<div class="csl-entry" data-csl-entry-id="mohammad13">Mohammad, S. M., &amp; Turney, P. D. (2013). {str_to_title("CROWDSOURCING A WORD–EMOTION ASSOCIATION LEXICON")}. <em>Computational Intelligence</em>, <em>29</em>(3), 436&ndash;465. <a href="https://doi.org/10.1111/j.1467-8640.2012.00460.x">https://doi.org/10.1111/j.1467-8640.2012.00460.x</a></div>
+')
 
 about_data_cards <- list(
   transcripts = card(
@@ -64,8 +81,18 @@ about_data_cards <- list(
     p(
       "Directors, writers, and numbers of US viewers (counted in millions) were scraped from", em("The Rookie", .noWS = "after"),"'s list of episodes", tags$a(href="https://en.wikipedia.org/wiki/List_of_The_Rookie_episodes", "Wikipedia", target = "_blank"), "page on November 28, 2026.", .noWS = "after"
     )
-  )
+  ),
+  sentiment_lexicons = card(
+    card_header("Sentiment Lexicons"),
+    markdown('Sentiment lexicons (AFINN, Bing, NRC) were downloaded using `tidytext`, which downloads the lexicons via `textdata`.'),
+  ),
+  lexicon_citations = card(
+    card_header("Sentiment Lexicon Citations"),
+    lexicon_citations |> HTML()
+    )
 )
+
+## panel ------------------------------------------------------------------
 
 about_data_panel <- accordion_panel(
   title = "Data",
@@ -73,12 +100,17 @@ about_data_panel <- accordion_panel(
     about_data_cards$transcripts,
     about_data_cards$characters,
     about_data_cards$ep_info,
-    about_data_cards$ratings
-  )
+    about_data_cards$ratings,
+    about_data_cards$sentiment_lexicons
+  ),
+  about_data_cards$lexicon_citations
 )
 
 
 # Methodology -------------------------------------------------------------
+
+
+## cards ------------------------------------------------------------------
 
 packages_tooltip <- tooltip(
   bsicons::bs_icon("info-circle"),
@@ -107,6 +139,7 @@ about_methodology_cards <- list(
       - Shinylive
       - bslib
       - shinyjs
+      - shinyFeedback
       - nanoparquet
       - insight
       - gt
@@ -156,6 +189,8 @@ about_methodology_cards <- list(
   )
 )
 
+## panel ------------------------------------------------------------------
+
 about_methodology_panel <- accordion_panel(
   title = "Methodology",
   layout_column_wrap(
@@ -168,6 +203,9 @@ about_methodology_panel <- accordion_panel(
     about_methodology_cards$notes
   )
 )
+
+
+# About panel -------------------------------------------------------------
 
 about_panel <- nav_panel(
   "About",

@@ -56,15 +56,14 @@ selectInput_sentiment_server <- function(
       
       data <- switch(
         lexicon(),
-        "afinn" = afinn(),
+        "afinn" = afinn() |> select(-sentiment_afinn),
         "bing"  = bing(),
         "nrc"   = nrc()
       )
       
       sentiments <- data |> 
         distinct(sentiment) |> 
-        pull(sentiment) |> 
-        as.character()
+        pull(sentiment)
       
       choices <- c(sentiments, "NA")
       

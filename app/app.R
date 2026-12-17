@@ -1139,19 +1139,19 @@ server <- function(input, output, session) {
     
   })
   
-  filter_sentiments <- function(data, lex = c("afinn", "bing", "nrc"), keep_lex = TRUE) {
+  filter_sentiments <- function(
+    data, lexicon = c("afinn", "bing", "nrc"), keep_lexicon = TRUE
+  ) {
+    lexicon <- arg_match(lexicon)
+    data <- data |> filter(lexicon == .env$lexicon)
     
-    lex <- match.arg(lex)
-    data <- data |> filter(lexicon == lex)
-    
-    if (keep_lex) {
-      data <- data |> select(word, matches(lex), lexicon)
-    } else {
-      data <- data |> select(word, matches(lex))
+    if (lexicon != "afinn") {
+      data <- data |> select(-sentiment_afinn)
     }
-    
-    data |> 
-      rename_with(.cols = matches("sen"), ~ str_remove(., str_c("_", lex)))
+    if (!keep_lexicon) {
+      data <- data |> select(-lexicon)
+    }
+    data
   }
   
   afinn <- reactive({

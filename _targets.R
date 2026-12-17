@@ -110,22 +110,16 @@ list(
   tar_target(
     snowball_stopwords_parqeut,
     {
+      path <- "data/snowball_stopwords.parquet"
       bind_rows(
         tidytext::stop_words |> filter(lexicon == "snowball"),
         tidytext::stop_words |> 
           filter(lexicon == "snowball") |> 
           mutate(word = word |> str_to_title())
       ) |> 
-        write_parquet("data/snowball_stopwords.parquet")
-      file.copy(
-        "data/snowball_stopwords.parquet",
-        "app/snowball_stopwords.parquet"
-      )
-      file.copy(
-        "data/snowball_stopwords.parquet",
-        "snowball_stopwords.parquet"
-      )
-      "data/snowball_stopwords.parquet"
+        write_parquet(path)
+      file_copy(path)
+      path
     },
     format = "file"
   ),

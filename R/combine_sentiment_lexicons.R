@@ -1,18 +1,14 @@
 combine_sentiment_lexicons <- function() {
   
   afinn <- get_sentiments("afinn") |> 
+    mutate(sentiment = value |> as.character(), lexicon = "afinn") |> 
     rename(sentiment_afinn = value) |> 
-    mutate(lexicon = "afinn")
+    relocate(sentiment, .after = word)
   
-  bing <- get_sentiments("bing") |> 
-    rename(sentiment_bing = sentiment) |>  
-    mutate(lexicon = "bing")
+  bing <- get_sentiments("bing") |> mutate(lexicon = "bing")
   
-  nrc  <- get_sentiments("nrc") |> 
-    rename(sentiment_nrc = sentiment) |> 
-    mutate(lexicon = "nrc")
+  nrc  <- get_sentiments("nrc") |> mutate(lexicon = "nrc")
   
-  bind_rows(afinn, bing, nrc) |> 
-    relocate(lexicon, .after = last_col())
+  bind_rows(afinn, bing, nrc)
   
 }

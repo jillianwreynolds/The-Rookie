@@ -65,12 +65,12 @@ tokens_2_clean|stem|aa921f48d0ba4776|cf41f91eca436c01|f4629b9e088a6e00|-11251490
 tokens_1_clean|stem|0a82df2001d170cd|663df48440468cde|f4629b9e088a6e00|168781880|data/tokens1_clean.parquet|t20786.0148497753s|s4981326b|4981326|file|local|vector|||1.998||
 tokens_3_raw|stem|2de3fc27feb73dc1|464957f7758223ad|3a760ad9a46c93bf|1663824085|data/tokens3_raw.parquet|t20786.0149072624s|s12921460b|12921460|file|local|vector|||3.032||
 spacy|stem|a2700e254ff219de|c7c5d636dd36f33e|c461c4b71e4fd831|1403625753|data/spacy.parquet|t20786.0161420882s|s9929226b|9929226|file|local|vector|||103.796||
-snowball_stopwords_parqeut|stem|ce12b42098613bce|ec19c3c5c3debae5|2c530c1562a7fbd1|-391447974|data/snowball_stopwords.parquet|t20789.3155943005s|s2939b|2939|file|local|vector|||0.018||
 df_raw|stem|7b4cd0ce3fedb8b5|dbefbf5ee58a514e|d9ef2d316d92d656|-796806726|data/df_raw.parquet|t20790.9590974576s|s3597290b|3597290|file|local|vector|||57.123||
 tokens_1_raw|stem|66b80e39265a1339|b913af7bf31f164f|9003839801631a9d|-1640023396|data/tokens1_raw.parquet|t20790.9591242516s|s4983588b|4983588|file|local|vector|||2.298||
 tokens_2_raw|stem|89901a398f01c025|d650d4b82803cfdb|9003839801631a9d|-997768465|data/tokens2_raw.parquet|t20790.9591596712s|s10120884b|10120884|file|local|vector|||3.036||
 tokens1_bind_freq|stem|f5a27d351d2af1da|957c7bce16209223|8ac12ef738f52058|-759494169|data/tokens1_bind_freq.parquet|t20793.9526032019s|s1853310b|1853310|file|local|vector|||2.706||
 transcripts_parquet|stem|500260d36eb32a64|76f00bc22667da44|2171874e87bfdcbc|636542482|data/transcripts_parquet.parquet|t20794.8227769294s|s12228b|12228|file|local|vector|||0.046||
+sentiments|stem|47c98dd866b8867c|c3a0d3c820e7002d|19631e24b54c7d19|-1795352723|data/sentiments.parquet|t20804.9070257034s|s133652b|133652|file|local|vector|||0.044||
 separate_ep_ID_col|function|a84c8cc505c4c7a0
 split_italics_dialogue|function|77dfdb8581d52b52
 men|object|1ed4d2746da52b6d
@@ -116,7 +116,7 @@ peek_rows|function|6651c0755c3e236f
 symbols_tbl|object|9ae302499a01c3e9
 clean_other|function|b2b604508ee21e05
 create_characters_long|function|26f6ed44d250e270
-.Random.seed|object|3ee275b748f23a79
+.Random.seed|object|f9a9f7ce621322ec
 red_square|object|03ce8402a6b40ab6
 clean_speaker_name_parts|function|822ee6ad8a99cb14
 blue_square|object|2f4fc6a47762d725
@@ -132,7 +132,7 @@ transcripts_to_lines|function|851ba41be077bb1a
 clean_fandom_characters_list|function|0e48e6bd3d1fb981
 clean_episode_ratings|function|6da9144ead35af18
 stutter_cutoff_letters|object|c3951f6809e034b0
-add_first_tbl|object|00e0908e995eb0ad
+add_first_tbl|object|1bc6874a24179162
 token_values|object|182176d95a2a28ac
 symbols|object|52ee4db13be09a7c
 fist|object|87f62e9c8830278b
@@ -152,10 +152,10 @@ unitalicize_descriptions2|function|0005beab0a8aece8
 print_inf|function|3ac456e5c3ca93ba
 orange_diamond|object|ccd7272befd7ae60
 red_heart|object|4793eb8985a97ff7
-additional_chars|object|37e99216c70cf34f
+additional_chars|object|19959fb7df527de3
 create_characters|function|1838000a50b2fbaf
 peek_match|function|5c2a9c6a968f734d
-move_first_add_last_tbl|object|fb55d1f0b0b8c8c8
+move_first_add_last_tbl|object|8f1a2bfda626cc4c
 clean_episodes_table|function|b38abef86284c67a
 create_notable_guest_chars|function|3a31bb6bf4bc318c
 black_circle|object|eb1e5699b65dff51
@@ -164,7 +164,7 @@ make_single_words|function|30d4de49a9b2d880
 purple_square|object|20014f956dfcf583
 orange_square|object|bd1cc631dece4183
 other_proper_nouns|object|356c0c6a8597ad53
-combine_sentiment_lexicons|function|a09cca9b08011534
+combine_sentiment_lexicons|function|d51e497ecf929d90
 bind_freq1|function|b900f58ae4b60019
 separate_at_sentinels|function|a0f4486bd1fa79a3
 clean_multispeaker_names|function|db2095c73855f8d8
@@ -181,4 +181,4 @@ replace_italics2|function|cfc5575ecb099b0f
 insert_sentinels|function|781d592e7eb8e9b8
 unify_sentinels|function|19e7db5b888a919c
 run_cleaning_pipe|function|717857d243725ab5
-sentiments|stem|e77d50bcb14681c2|c3a0d3c820e7002d|c8f247c6ba793066|-1795352723|data/sentiments.parquet|t20795.3290426665s|s130085b|130085|file|local|vector|||0.044||
+snowball_stopwords_parqeut|stem|5ef0e43b98807cbb|c4f2326ff2994aea|bdb588b3df92cf7e|-391447974|data/snowball_stopwords.parquet|t20804.9079740877s|s2927b|2927|file|local|vector|||0.015||

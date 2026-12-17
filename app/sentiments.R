@@ -1,6 +1,6 @@
 write_sentiment_lexicons_tbl <- function(input, output, afinn, bing, nrc) {
   
-  afinn <- afinn() |> mutate(sentiment = sentiment |> as.character())
+  afinn <- afinn() |> select(-sentiment_afinn)
   
   data <- bind_rows(afinn, bing(), nrc()) |> count(sentiment)
   
@@ -49,7 +49,9 @@ write_sentiment_lexicons_tbl <- function(input, output, afinn, bing, nrc) {
   
   tbl |> 
     gt() |> 
-    make_gt_interactive(page_size_default = n_rows)
+    make_gt_interactive(
+      page_size_default = n_rows, page_sizes = c(seq(5, 15, 5), 21)
+    )
   
 }
 
@@ -59,7 +61,7 @@ write_character_sentiment_tbl <- function(
   
   lexicon <- switch(
     input$character_sentiment_tbl_select_lexicon,
-    "afinn" = afinn(),
+    "afinn" = afinn() |> select(-sentiment_afinn),
     "bing"  = bing(),
     "nrc"   = nrc()
   )
@@ -78,15 +80,9 @@ write_character_sentiment_tbl <- function(
     data <- data |> group_by(sp4)
   }
   
-  rel <- if (input$character_sentiment_tbl_select_lexicon == "nrc") {
-    "many-to-many"
-  } else {
-    "many-to-one"
-  }
-  
   count_sentiments <- data |> 
     count(word) |> 
-    left_join(lexicon, join_by(word), relationship = rel) |> 
+    left_join(lexicon, join_by(word), relationship = "many-to-many") |> 
     count(sentiment)
   
   stats <- count_sentiments |> 
@@ -95,9 +91,6 @@ write_character_sentiment_tbl <- function(
   
   # Filter by sentiment
   if (length(input$character_sentiment_tbl_filter_sentiment) != 0) {
-    if (input$character_sentiment_tbl_select_lexicon == "afinn") {
-      stats <- stats |> mutate(sentiment = sentiment |> as.character())
-    }
     if ("NA" %in% input$character_sentiment_tbl_filter_sentiment) {
       stats <- stats |> 
         filter(when_any(
@@ -120,21 +113,31 @@ write_character_sentiment_tbl <- function(
     fmt_percent(prop)
   
   # Default page size depending on whether data is grouped
-  if (input$character_sentiment_tbl_ungroup) {
-    n_rows <- 11
-  }
-  if (!input$character_sentiment_tbl_ungroup) {
-    n_rows <- if (length(input$character_sentiment_tbl_char_select) == 0) {
-      11
+  
+  if (input$character_sentiment_tbl_ungroup) {  # when data is ungrouped
+    if (input$character_sentiment_tbl_select_lexicon == "nrc") {
+      n_rows <- 11
     } else {
-      if (input$character_sentiment_tbl_select_lexicon == "bing") {
-        2
-      } else {
-        1
-      }
+      n_rows <- 10
+    }
+    if (input$character_sentiment_tbl_select_lexicon == "bing") {
+      page_size_values <- c(seq(5, 15, 5), 18)
+    } else {
+      page_size_values <- c(seq(5, 25, 5))
+    }
+  } else {  # when data is grouped
+    page_size_values <- 1:6
+    if (length(input$character_sentiment_tbl_char_select) == 0) {
+      n_rows <- 11
+    } else if (input$character_sentiment_tbl_select_lexicon == "bing") {
+      n_rows <- 2
+    } else {
+      n_rows <- 1
     }
   }
   
-  gt |> make_gt_interactive(page_size_default = n_rows, page_sizes = 1:6)
+  gt |> make_gt_interactive(
+    page_size_default = n_rows, page_sizes = page_size_values
+  )
   
 }

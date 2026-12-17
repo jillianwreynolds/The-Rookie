@@ -491,3 +491,106 @@ tokens1_raw |>
   slice_max(tf_idf, n = 10, by = ep_ID)
 ```
 
+```{r}
+
+get_sentiments("afinn")
+get_sentiments("bing")
+get_sentiments("nrc")
+
+# article{mohammad13,
+# author = {Mohammad, Saif M. and Turney, Peter D.},
+# title = {Crowdsourcing a Word-Emotion Association Lexicon},
+# journal = {Computational Intelligence},
+# volume = {29},
+# number = {3},
+# pages = {436-465},
+# doi = {10.1111/j.1467-8640.2012.00460.x},
+# url = {https://onlinelibrary.wiley.com/doi/abs/10.1111/j.1467-8640.2012.00460.x},
+# eprint = {https://onlinelibrary.wiley.com/doi/pdf/10.1111/j.1467-8640.2012.00460.x},
+# year = {2013}
+# }
+
+```
+
+```{r}
+
+apco <- tibble(word = c(
+  "adam",  "boy",    "charles", "david", "edward",
+  "frank", "george", "henry",   "ida",   "john",
+  "king",  "lincoln", "mary",   "nora",  "ocean",
+  "paul",  "queen",   "robert", "sam",   "tom",
+  "union", "victor",  "william", "x-ray", "young",
+  "zebra"
+)) |> 
+  mutate(letter = word |> str_extract("^.")) |> 
+  relocate(letter)
+
+tokens3_raw |> 
+  select(type, word1:word3) |> 
+  filter(type == "dialogue") |> 
+  select(-type) |> 
+  filter(str_detect(word2, "^[a-z]"), str_detect(word3, "\\d")) |> 
+  filter(when_any(word2 %in% apco$word, str_detect(word2, "^[a-z]$"))) |> 
+  distinct() |> 
+  arrange(word1) |> 
+  collect()
+```
+
+```{r}
+other_call_sign_patterns <- c(
+  "(?:^|\\s)Adam-\\d+",
+  "(?:^|\\s)Lincoln-\\d+",
+  "(?:^|\\s)Air(ship)?[\\-\\s]\\d+"
+) |> 
+  str_flatten("|")
+
+df_raw |> 
+  select(season, episode, type, transcript) |> 
+  filter(when_any(
+    str_detect(transcript, "(?:^|\\s)Adam-\\d+"),      # 26
+    str_detect(transcript, "(?:^|\\s)Lincoln-\\d+"),   # 8
+    str_detect(transcript, "(?:^|\\s)Air(ship)?[\\-\\s]\\d+") # 18
+  )) |> 
+  collect() |> 
+  mutate(match = str_extract_all(transcript, other_call_sign_patterns)) |> 
+  unnest_longer(match)
+
+df_raw |> 
+  select(season, episode, type, transcript) |> 
+  filter(str_detect(transcript, other_call_sign_patterns)) |> 
+  collect() |> 
+  mutate(match = str_extract_all(transcript, other_call_sign_patterns)) |> 
+  unnest_longer(match)
+
+```
+
+```{r}
+
+other_call_sign_patterns <- c(
+      "(?<=^|\\s)(?:Adam|Lincoln|L)-\\d+",
+      "(?<=^|\\s)Air(ship)?[\\-\\s]\\d+"
+    ) |> 
+      str_flatten("|")
+
+df_raw |> 
+  select(season, episode, type, transcript) |> 
+  filter(str_detect(transcript, other_call_sign_patterns)) |> 
+  collect() |> 
+  mutate(match = str_extract_all(transcript, other_call_sign_patterns)) |> 
+  unnest_longer(match)
+
+df_raw |> 
+  select(season, episode, type, transcript) |> 
+  filter(str_detect(transcript, other_call_sign_patterns)) |> 
+  collect() |> 
+  mutate(match = str_extract_all(transcript, other_call_sign_patterns)) |> 
+  unnest_longer(match) |> 
+  gt() |> 
+  make_gt_interactive()
+
+```
+
+```{r}
+sentiments |> collect() |> visdat::vis_dat()
+```
+

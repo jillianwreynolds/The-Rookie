@@ -1,9 +1,9 @@
 #' Remove paragraph tags from `markdown()` text
 #'
 #' Passes text to `shiny::markdown()`, removes the paragraph tags (which cause white space in a tooltip), and passes the resulting text to `HTML()`. Note: this function removes only the first paragraph tag and only the last paragraph tag, which may be problematic if `text` includes more than one paragraph.
-#' @param text 
+#' @param text Text using markdown format.
 #'
-#' @returns
+#' @returns HTML for provided text.
 #' @export
 #'
 #' @examples
@@ -16,7 +16,7 @@ inline_markdown <- function(text) {
 
 #' Get column of episode titles as a string
 #'
-#' Cleans episode title column, pulls the columm, and flattens the vector into a string.
+#' Cleans episode title column, pulls the column, and flattens the vector into a string.
 #' @param tbl A tibble containing episode titles and ratings.
 #'
 #' @returns
@@ -28,6 +28,26 @@ titles_to_string <- function(tbl) {
     mutate(string = str_c(title, " (", season, "x", episode, ")")) |>
     pull(string) |>
     str_flatten_comma(last = ", and ")
+}
+
+#' Extract season and episode from ep_ID
+#'
+#' @param data A data frame with an `ep_ID` column.
+#' @param rm_cols If `FALSE`, the default, ep_ID is not removed from the output.
+#'
+#' @returns A data frame with a season column and an episode column.
+#' @export
+#'
+#' @examples
+#' tibble(ep_ID = c("1x16", "5x22", "8x15")) |> separate_ep_ID_col()
+separate_ep_ID_col <- function(data, rm_cols = FALSE) {
+  
+  data |> 
+    separate_wider_delim(
+      ep_ID, "x", names = c("season", "episode"), cols_remove = rm_cols
+    ) |> 
+    mutate(across(c(season, episode), as.integer))
+  
 }
 
 #' Clean column names for presentation
@@ -42,19 +62,43 @@ titles_to_string <- function(tbl) {
 #' @examples
 #' tibble(first_name = c("Lucy", "Tim"), last_name  = c("Chen", "Bradford")) |> 
 #'   clean_col_names()
-clean_col_names <- function(tbl, ...) {
-  tbl |> 
-    rename_with(
-      \(x) {
-        x |> 
-          str_replace_all("_", " ") |> 
-          str_to_title() |> 
-          str_replace("(?<= )Of(?= )", "of") |> 
-          str_replace("(?<= )Per(?= )", "per") |> 
-          str_replace("(?<= )In(?= )", "in")
-      },
-      ...
-    )
+clean_col_names <- function(data) {
+  cols <- colnames(data)
+  out <- data |> 
+    rename_with(\(x) {
+      x |> 
+        str_replace_all("_", " ") |> 
+        str_to_title() |> 
+        str_replace("(?<= )Of(?= )", "of") |> 
+        str_replace("(?<= )Per(?= )", "per") |> 
+        str_replace("(?<= )In(?= )", "in")
+    })
+  if ("n" %in% cols) {
+    out <- out |> rename(n = N)
+  }
+  out
+}
+
+#' Create character column
+#'
+#' @param data A table with first and last name columns.
+#' @param ... Columns to unite.
+#' @param rm Logical for whether to remove the input columns from output.
+#'
+#' @returns
+#' @export
+#'
+#' @examples
+#' tibble(
+#'   first = c("Lucy", "Angela", "Nyla"),
+#'   last = c("Chen", "Lopez", "Harper"),
+#'   x = 1:3
+#' ) |> 
+#' create_chars_col(first, last)
+create_chars_col <- function(data, ..., rm = FALSE) {
+  
+  data |> 
+    unite(col = "character", ..., sep = " ", remove = rm, na.rm = TRUE)
 }
 
 #' Clean a column of first and last names
@@ -132,6 +176,17 @@ filter_rookie_boot <- function(data) {
 #' tibble(x = 1:15, y = LETTERS[1:15]) |> 
 #'   gt() |> 
 #'   make_gt_interactive(search = TRUE)
+#'  tibble(x = c(1, 2, 3), y = LETTERS[1:3], z = letters[1:3]) |> 
+#'    gt() |> 
+#'    make_gt_interactive()
+#'  tibble(
+#'    x = c(rep(1, 5), rep(2, 5), rep(3, 5)),
+#'    y = LETTERS[1:15],
+#'    z = letters[1:15]
+#'  ) |> 
+#'    group_by(x) |> 
+#'    gt() |> 
+#'    make_gt_interactive()
 make_gt_interactive <- function(
     data,
     search            = FALSE,
@@ -144,7 +199,8 @@ make_gt_interactive <- function(
     ...  
 ) {
   
-  n_rows <- data[["_data"]] |> nrow()
+  n_groups <- data[["_row_groups"]] |> length()
+  n_rows   <- if (n_groups > 0) n_groups else data[["_data"]] |> nrow()
   
   if (is.null(pagination)) {
     if (n_rows <= page_size_default) {
@@ -174,5 +230,64 @@ make_gt_interactive <- function(
     pagination_type      = pagination_type,
     ...
   )
+  
+}
+
+
+# Modified SamR's function from https://stackoverflow.com/questions/79630221/gt-groupname-col-option-initially-closed
+
+#' Collapsed groups as default
+#'
+#' When data is grouped, add `collapse_gt_groups()` to the end of the pipe so that the groups are collapsed by default. Use requires `renderUI` in server and `uiOutput` in UI because it returns an `htmltools` tag object.
+#' @param gt_tbl A `gt_tbl`.
+#'
+#' @returns A `gt_tbl` as an htmltools tag object; use `renderUI` in server and `uiOutput` in UI.
+#' @export
+#'
+#' @examples
+#' \dontrun{
+#' tibble(
+#'  x = rep(1:3, each = 5),
+#'  letters = letters[1:15],
+#'  LETTERS = LETTERS[1:15]
+#' ) |> 
+#' group_by(x) |> 
+#'   gt() |> 
+#'   make_gt_interactive() |> 
+#'   collapse_gt_groups()
+#' }
+collapse_gt_groups <- function(gt_tbl) {
+  gt_tbl <- gt:::as.tags.gt_tbl(gt_tbl)
+  gt_tbl$children <- lapply(
+    gt_tbl$children,
+    \(l) {
+      target <- l$x$tag$attribs$defaultExpanded
+      if (!is.null(target)) {
+        l$x$tag$attribs$defaultExpanded <- FALSE
+      }
+      l
+    }
+  )
+  gt_tbl
+}
+
+#' Pass widths to `grid_template_columns` argument of `css()`
+#'
+#' @param string 
+#'
+#' @returns
+#' @export
+#'
+#' @examples
+#' \dontrun{
+#' layout_column_wrap(
+#'  card("A"),
+#'  card("B"),
+#'  style = css_cols("1fr 3fr")
+#' )
+#' }
+css_cols <- function(string) {
+  
+  css(grid_template_columns = string)
   
 }

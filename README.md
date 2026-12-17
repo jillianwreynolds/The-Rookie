@@ -1,5 +1,7 @@
 # _The Rookie_ Transcript Analysis
 
+Note: The Shinylive app may take over a minute to load. Upon loading, it may take several seconds for UI elements like values, plots, and tables to load.
+
 `data/` contains zip files for `HTML` and PDF versions of each episode's transcript. Both zip files have a folder for each season. `htmls.zip` contains `HTML` files of the transcript webpages from [the-rookie.fandom.com](https://the-rookie.fandom.com/wiki/The_Rookie_Wiki). `pdfs.zip` contain PDFs of the Safari Reader view for each episode's transcript. A couple of `.txt` files were created for reference during the data cleaning process. Parquet files in `data` were created via code using the [`arrow`](https://arrow.apache.org/docs/r/index.html) package.
 
 `R/` contains scripts for parsing and cleaning the data. Scripts define functions and variables. Some are for data cleaning while others were written to support the data cleaning process. 

@@ -2,10 +2,21 @@
 
 card_css <- glue(
   "
+  .card-header {
+    background: {{teal}};
+    color: white;
+  }
   .card {
       border-radius: var(--bs-border-radius-lg);
   }
-  .empty-card {
+  .card-dark .card-header {
+    background: {{dark_teal}} !important;
+    color: white;
+  }
+  .card-dark .card-body {
+    background: {{dark_teal2}} !important;
+  }
+  .borderless-card {
     --bs-border-color-translucent: white
   }
   ",
@@ -56,11 +67,13 @@ value_box_css <- glue(
   .bslib-value-box {
   color: {{dark_teal}} !important;
   }
-  .vb-yellow {
-    background-color: {{yellow2}} !important;
+  .vb-dark_teal {
+    background-color: {{dark_teal}} !important;
+    color: {{yellow}} !important;
   }
-  .vb-teal2 {
-    background-color: {{teal2}} !important;
+  .vb-teal {
+    background-color: {{teal}} !important;
+    color: white !important;
   }
   /* VALUE FIRST */
   .value-first .value-box-area {
@@ -73,6 +86,9 @@ value_box_css <- glue(
   }
   .value-first .value-box-title {
     order: 0;
+  }
+  .bigger-value .value-box-value {
+    font-size: 3rem;
   }
   ",
   .open = "{{",
@@ -92,6 +108,9 @@ button_css <- glue(
     background-color: {{yellow}};
     border-color: {{dark_teal}};
     color: {{dark_teal}};
+  }
+  #tf_idf_plot_new_sample {
+  border-color: {{dark_teal}};
   }
   ",
   .open = "{{",
@@ -132,17 +151,28 @@ slider_css <- glue(
     font-size: 16px;
     color: {{dark_teal}};
   }
+  /* Number above bar showing slider value*/
   .irs--shiny .irs-from,
   .irs--shiny .irs-to,
   .irs--shiny .irs-single {
     font-size: 14px;
-    background-color: {{teal}};
+    background-color: transparent;
+    color: transparent;
     top: -3px
   }
+  /* Min and max values above slider bar */
   .irs--shiny .irs-min, .irs--shiny .irs-max {
-    background: white;
-    color: white;
-    font-size: 1pt
+    background: transparent;
+    color: transparent;
+    font-size: 1pt;
+  }
+  .shiny-input-container:has(#tf_idf_n_eps) .irs--shiny .irs-handle:hover {
+    background: {{dark_teal}};
+    border: {{dark_teal}};
+  }
+  .shiny-input-container:has(#tf_idf_n_eps) .irs--shiny .irs-handle:active {
+    background: {{medium_orange}};
+    border: {{medium_orange}};
   }
   ",
   .open = "{{",
@@ -216,6 +246,9 @@ other_css <- glue(
     --bs-accordion-active-bg: {{light_green}};
     --bs-accordion-active-color: {{dark_teal}};
     --bs-accordion-btn-color: {{dark_teal}};
+  }
+  .legend-toggle-off .legendtoggle {
+    cursor: default !important;
   }
   ",
   .open  = "{{",

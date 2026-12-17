@@ -1,8 +1,17 @@
 draw_viewers_ratings_plot <- function(data) {
   
-  data |> 
+  plot <- data |> 
     filter_out(is.na(US_viewers)) |> 
-    ggplot(aes(US_viewers, rating, color = n_votes)) +
+    ggplot(aes(
+      US_viewers,
+      rating,
+      color = n_votes,
+      text = str_c(
+        "Episode ", ep_ID, "\n",
+        n_votes |> fmt_value(0), " votes\n",
+        "Average rating: ", rating
+      )
+    )) +
     geom_point(aes(size = n_votes)) +
     scale_y_continuous(
       breaks = seq(0, 10, 2), limits = c(0, 10), expand = expansion(c(0, 0))
@@ -21,7 +30,9 @@ draw_viewers_ratings_plot <- function(data) {
       color = "Number of Votes",
       size = "Number of Votes"
     ) +
-    gg_theme
+    theme_light()
+  
+  plot |> ggplotly(tooltip = "text") |> plotly_config() |> plotly_layout()
   
 }
 
@@ -44,9 +55,11 @@ get_viewers_ratings_cor <- function(x, y, z) {
       Estimate = estimate, p = p.value,
       `95% CI LL` = conf.low, `95% CI UL` = conf.high
     ) |> 
-    mutate(p = p |> format_p(name = NULL)) |> 
     gt() |> 
-    fmt_number(c(Estimate, starts_with("95"))) |> 
+    fmt_number(2:last_col(), drop_leading_zero = TRUE) |>
+    sub_values(
+      columns = p, fn = \(x) x < .001, replacement = "< .001"
+    ) |> 
     cols_align("right", "p") |> 
     make_gt_interactive()
   

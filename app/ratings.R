@@ -77,6 +77,7 @@ make_ratings_animation <- function(
 write_ratings_tbl <- function(input, output, data) {
   
   data |> 
+    select(season:n_votes) |> 
     rename(average_rating = rating, number_of_votes = n_votes) |> 
     clean_col_names() |> 
     gt() |> 

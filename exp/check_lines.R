@@ -1,3 +1,5 @@
+# exp transcripts, lines --------------------------------------------------
+
 transcripts_html$transcript[41] |> peek_match("totally playing mind games", before = 104)
 
 transcripts |> pull(html) |> 
@@ -12,9 +14,10 @@ transcripts_lines |>
 
 transcripts_lines |>
   select(season, episode, transcript) |>
-  # filter(season == 8, episode == 1) |>
+  # filter(season == 2, episode == 16) |>
   collect() |>
-  peek_rows(transcript, "I have to sell", fmt = "g", after = 2)
+  peek_rows(transcript, "advised Adam", fmt = "g", after = 2)
+  # peek_rows(transcript, "7-[^AL].*?-.{1,}", fmt = "g", after = 2)
 
 transcripts_clean |> 
   select(season, episode, line, type, speaker, speaker_note, transcript) |> 
@@ -23,7 +26,7 @@ transcripts_clean |>
   peek_rows(speaker, "INTERVIEWER", fmt = "g", before = 2, after = 2)
 
 
-# Test --------------------------------------------------------------------
+# test cleaning functions -------------------------------------------------
 
 test |> 
   select(season, episode, type, scene_type, transcript) |>
@@ -116,7 +119,6 @@ test7 |>
   # collect() |>
   # peek_rows(transcript, "(?i)HI-RISE", after = 2)
 
-
 # transcripts as arrow / df_raw -------------------------------------------
 
 transcripts |> 
@@ -129,8 +131,15 @@ transcripts |> pull(html) |>
   peek_match("GENNIFER", before = 70, after = 140)
 
 df_raw |> 
-  select(season:sp4) |> 
+  select(season, episode, type, sp3:sp4, transcript) |> 
   # filter(season == 6) |>
   # filter(season == 2, episode == 11) |>
   collect() |> 
-  peek_rows(speaker_note, "video")
+  peek_rows(transcript, "(?:^|\\s)Lincoln\\s\\d+")
+
+df_raw |> 
+  select(season, episode, type, sp3:sp4, transcript) |> 
+  collect() |> 
+  filter(str_detect(transcript, str_c("(?:^|\\s)", "A", "[-]\\d+"))) |> 
+  gt()
+  

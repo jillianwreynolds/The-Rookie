@@ -407,7 +407,7 @@ patterns_dialogue_start <- c(
  "(?=\")",             # quotation mark
  "(?=[A-Z][a-z\']+)",  # contraction
  "(?=[A-Z][a-z,]+)",  # word then comma
- "(?=OK[\\.\,])",      # "OK."
+ "(?=OK[\\.,])",      # "OK."
  "(?=[A-Z]\\.)",       # acronyms w/ letters separated by period
  
  "(?=\\$)",             # dollar sign CHECKED

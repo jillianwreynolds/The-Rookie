@@ -1,0 +1,15 @@
+---
+title: "transcripts-exp6"
+format: html
+execute:
+  echo: false
+  eval: false
+---
+
+```{r}
+
+sentiments |> 
+  head() |> 
+  collect()
+
+```

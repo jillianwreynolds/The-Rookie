@@ -3,6 +3,7 @@ library(shinyjs)
 library(nanoparquet)
 library(tidyverse)
 library(glue)
+library(rlang)
 library(gt)
 library(bslib)
 library(patchwork)
@@ -428,7 +429,7 @@ cards_words <- list(
   lyrics = navset_card_pill(
     title = "Lyrics",
     nav_spacer(),
-    nav_panel("Plot", plotlyOutput("lyrics_plot")) |> 
+    nav_panel("Plot", plotOutput("lyrics_plot")) |> 
       tagAppendAttributes(class = "legend-toggle-off"),
     nav_panel("Table", gt_output("lyrics_tbl"))
   ),
@@ -652,14 +653,6 @@ characters_panel <- nav_panel(
     cards_characters$top6_stats,
     heights_equal = "row",
     style = css(grid_template_columns = "5fr 7fr")
-  ),
-  layout_column_wrap(
-    fillable = FALSE,
-    width = 1/2,
-    # card(tableOutput("characters")),
-    # card(tableOutput("chars_long")),
-    # cards_characters$top6_stats,
-    style = css(grid_template_columns = "3fr 4fr")
   )
 )
 
@@ -830,7 +823,7 @@ ratings_panel <- nav_panel(
 ui <- page_navbar(
   theme = rookie_theme,
   tags$style(type = "text/css", css),
-  tags$script(src = "https://cdn.plot.ly/plotly-2.11.1.min.js"),
+  tags$script(src = "https://cdn.plot.ly/plotly-4.1.1.min.js"),
     # so multiple plotly plots on a panel will render
   fillable = FALSE,
   navbar_options = navbar_options(bg = dark_teal),

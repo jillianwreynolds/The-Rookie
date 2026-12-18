@@ -8,8 +8,157 @@ execute:
 
 ```{r}
 
-sentiments |> 
-  head() |> 
-  collect()
+sentiments |> count(lexicon, sentiment) |> gt() |> make_gt_interactive()
 
 ```
+
+```{r}
+
+negation_words <- str_c(
+  "no", "not", "never", "without",
+  "neither", "nor", "none", "negative", "negatively",
+  # https://www.grammarbook.com/blog/effective-writing/negative-words/
+  "nothing", "nobody", "nowhere",
+  # https://editorninja.com/words-of-negation-examples-uses/
+  "barely", "hardly", "scarcely", "seldom", "rarely",
+  sep = "|"
+)
+
+tokens2_raw |> 
+  select(season, episode, type, sp3:sp4, word1:word2) |> 
+  filter(type == "dialogue") |> 
+  select(-type) |> 
+  collect() |> 
+  filter(str_detect(word1, glue("\\b({negation_words})\\b"))) |> 
+  count(word1)
+
+tokens2_raw |> 
+  select(season, episode, type, sp3:sp4, word1:word2) |> 
+  filter(type == "dialogue") |> 
+  select(-type) |> 
+  collect() |> 
+  filter(str_detect(word1, glue("\\b({negation_words})\\b"))) |> 
+  group_by(season) |> 
+  count(word1)
+
+```
+
+```{r}
+
+negation_words <- str_c(
+  "no", "not", "never", "without",
+  sep = "|"
+)
+
+afinn_sentiments <- tokens2_raw |> 
+  select(season, episode, type, sp3:sp4, word1:word2) |> 
+  filter(type == "dialogue") |> 
+  select(-type) |> 
+  collect() |> 
+  filter(str_detect(word1, glue("\\b({negation_words})\\b"))) |> 
+  # filter_out(word1 == "neither") |> 
+  inner_join(
+    sentiments |> filter(lexicon == "afinn"),
+    join_by(word2 == word),
+    relationship = "many-to-many"
+  ) |> 
+  group_by(season, word1) |> 
+  count(word2) |> 
+  slice_head(n = 10) |> 
+  left_join(
+    sentiments |> 
+      filter(lexicon == "afinn") |> 
+      select(word, sentiment_afinn),
+    join_by(word2 == word),
+    relationship = "many-to-many"
+  ) |> 
+  mutate(
+    sentiment = n * sentiment_afinn,
+    sign = case_when(
+      sentiment > 0 ~ "pos", sentiment < 0 ~ "neg",
+      .default = NA_character_
+    ) |> 
+      fct_relevel("pos")
+  )
+
+afinn_sentiments
+
+afinn_sentiments |> 
+  ungroup(season) |> 
+  ggplot(aes(sentiment, fct_reorder(word2, sentiment), fill = sign)) +
+  geom_col(show.legend = FALSE) +
+  facet_wrap(~ word1, scales = "free_y") +
+  scale_fill_viridis_d(end = 0.6) +
+  labs(x = "Sentiment\n(value * occurences)", y = "Words") +
+  gg_theme +
+  gg_facet_strips()
+
+afinn_sentiments2 <- tokens2_raw |> 
+  select(season, episode, type, sp3:sp4, word1:word2) |> 
+  filter(type == "dialogue") |> 
+  filter_out(word1 == word2) |> 
+  select(-type) |> 
+  collect() |> 
+  filter(str_detect(word1, glue("\\b({negation_words})\\b"))) |> 
+  inner_join(
+    sentiments |> filter(lexicon == "afinn"),
+    join_by(word2 == word),
+    relationship = "many-to-many"
+  ) |> 
+  group_by(season, word1) |> 
+  count(word2) |> 
+  left_join(
+    sentiments |> 
+      filter(lexicon == "afinn") |> 
+      select(word, sentiment_afinn),
+    join_by(word2 == word),
+    relationship = "many-to-many"
+  ) |> 
+  ungroup(season) |> 
+  mutate(
+    sentiment = n * sentiment_afinn,
+    sign = case_when(
+      sentiment > 0 ~ "pos", sentiment < 0 ~ "neg",
+      .default = NA_character_
+    ) |> 
+      fct_relevel("pos")
+  )
+
+afinn_sentiments2 |> 
+  slice_min(sentiment, n = 20) |> 
+  filter(word1 == "no" | word1 == "not") |> 
+  arrange(season) |> 
+  mutate(
+    season = season |> as.character() |> fct(),
+    word2 = reorder_within(word2, sentiment, word1, fun = sum)
+  ) |> 
+  ggplot(aes(sentiment, word2, fill = season)) +
+  geom_col() +
+  scale_y_reordered() +
+  facet_wrap(~ word1, scales = "free_y") +
+  scale_x_continuous(expand = expansion(c(0, 0.05))) +
+  scale_fill_viridis_d() +
+  labs(x = "Sentiment\n(value * occurences)", y = "Words") +
+  gg_theme +
+  gg_facet_strips()
+
+afinn_sentiments2 |> 
+  slice_max(sentiment, n = 20) |> 
+  filter(word1 == "no" | word1 == "not") |> 
+  arrange(season) |> 
+  mutate(
+    season = season |> as.character() |> fct(),
+    word2 = reorder_within(word2, sentiment, word1, fun = sum)
+  ) |> 
+  ggplot(aes(sentiment, word2, fill = season)) +
+  geom_col() +
+  scale_y_reordered() +
+  facet_wrap(~ word1, scales = "free_y") +
+  scale_x_continuous(expand = expansion(c(0, 0.05))) +
+  scale_fill_viridis_d() +
+  labs(x = "Sentiment\n(value * occurences)", y = "Words") +
+  gg_theme +
+  gg_facet_strips()
+
+```
+

@@ -56,6 +56,9 @@ apco_lower_pattern <- apco$lower |> str_flatten("|") %>% str_c("(", ., ")")
 
 sentiment_lexicons <- c("afinn", "bing", "nrc")
 
+negating_words <- c("no", "not", "never", "without")
+negation_pattern <- str_flatten(negating_words, "|")
+
 # UI nav_panels -----------------------------------------------------------
 
 ## home panel --------------------------------------------------------------
@@ -70,58 +73,59 @@ website_pages_accordion <- accordion(
   accordion_panel(
     "Home",
     inline_markdown("
-          - Series overview information
-          - Episodes
-        ")
+      - Series overview information
+      - Episodes
+    ")
   ),
   accordion_panel(
     "About",
     inline_markdown("
-          - Project
-          - Data
-          - Methodology
-        ")
+      - Project
+      - Data
+      - Methodology
+    ")
   ),
   accordion_panel(
     "Transcripts",
     inline_markdown("
-        Transcripts and variations in transcription
-          - Scene headings
-        ")
+      Transcripts and variations in transcription
+        - Scene headings
+    ")
   ),
   accordion_panel(
     "Words",
     inline_markdown('
-          - Words
-          - Usage of "rookie" and "boot
-          - Police titles
-          - Call signs
-          - Words in episode titles
-          - Term frequency-inverse document frequency (TF-IDF)
-        ')
+      - Words
+      - Usage of "rookie" and "boot
+      - Police titles
+      - Call signs
+      - Words in episode titles
+      - Term frequency-inverse document frequency (TF-IDF)
+    ')
   ),
   accordion_panel(
     "Characters",
     inline_markdown("
-          - Words and characters
-          - Characters
-        ")
+      - Words and characters
+      - Characters
+    ")
   ),
   accordion_panel(
     "Sentiments",
     inline_markdown("
-          - Sentiment lexicons
-          - Sentiment by character
-        ")
+      - Sentiment by character
+      - Sentiment and negation
+      - Sentiment lexicons
+    ")
   ),
   accordion_panel(
     "Episode Ratings",
     inline_markdown("
-          - Episode ratings
-          - Words and ratings
-          - Viewers and ratings
-          - Words, viewers, and ratings
-        ")
+      - Episode ratings
+      - Words and ratings
+      - Viewers and ratings
+      - Words, viewers, and ratings
+    ")
   )
 )
 
@@ -676,7 +680,9 @@ sentiments_cards <- list(
     layout_column_wrap(
       width = 1/2,
       selectInput_top6_characters_UI("character_sentiment_tbl_char_select"),
-      checkboxInput("character_sentiment_tbl_ungroup", "Ungroup rows"),
+      checkboxInput(
+        "character_sentiment_tbl_group", "Group by character", TRUE
+      ),
       radioButtons(
         "character_sentiment_tbl_select_lexicon",
         "Lexicon",
@@ -687,6 +693,36 @@ sentiments_cards <- list(
     ),
     gt_output("character_sentiment_tbl"),
     fill = FALSE
+  ),
+  negation_words = card(
+    card_header("Sentiment and Negation", tooltip(
+      bsicons::bs_icon("info-circle"),
+      HTML("These statistics were calculated with only the words that appear in the AFINN sentiment lexicon. The plot and table show the ten bigrams with the greatest absolute value of sentiment.")
+    )),
+    "sentiment = AFINN value * number of occurences",
+    selectInput(
+      "select_negation_words",
+      "Negating Words",
+      choices = negating_words,
+      selected = c("no", "not"),
+      multiple = TRUE
+    ),
+    navset_card_pill(
+      nav_spacer(),
+      nav_panel(
+        "Plot",
+        plotOutput("negation_words_plot")
+      ),
+      nav_panel(
+        "Table",
+        checkboxInput(
+          "negation_words_tbl_grouped", "Group by negating word", TRUE
+        ),
+        gt_output("negation_words_tbl")
+      )
+    ) |> 
+      tagAppendAttributes(class = "navset_navset_card"),
+  full_screen = TRUE  
   )
 )
 
@@ -696,8 +732,12 @@ sentiments_panel <- nav_panel(
   title = "Sentiments",
   layout_column_wrap(
     width = 1/2,
-    sentiments_cards$lexicons,
-    sentiments_cards$characters
+    sentiments_cards$characters,
+    sentiments_cards$negation_words
+  ),
+  layout_column_wrap(
+    width = 1/2,
+    sentiments_cards$lexicons
   )
 )
 
@@ -1306,7 +1346,7 @@ server <- function(input, output, session) {
   
 # words -------------------------------------------------------------------
   
-  output$lyrics_plot <- renderPlotly(draw_lyrics_plot(lyrics_data()))
+  output$lyrics_plot <- renderPlot(draw_lyrics_plot(lyrics_data()))
   
   output$lyrics_tbl <- render_gt(write_lyrics_tbl(lyrics_data()))
   
@@ -1521,6 +1561,41 @@ server <- function(input, output, session) {
     write_character_sentiment_tbl(
       input, top6_data, data()$snowball_stopwords, afinn, bing, nrc
     )
+  )
+  
+  negation_words <- reactive({
+    
+    data <- data()$tokens2_raw |> 
+      filter(type == "dialogue") |> 
+      select(season, sp3:sp4, word1:word2) |>
+      filter_out(word1 == word2) |>
+      filter(str_detect(word1, glue("\\b({negation_pattern})\\b"))) |>
+      count(word1, word2) |>
+      inner_join(
+        afinn() |> select(-c(sentiment, lexicon)), join_by(word2 == word)
+      ) |>
+      mutate(sentiment = n * sentiment_afinn) |> 
+      rename(value = sentiment_afinn)
+    
+    n_negating_words <- length(negating_words)
+    
+    if (!length(input$select_negation_words) %in% c(0, n_negating_words)) {
+      pattern <- input$select_negation_words |> str_flatten("|")
+      data <- data |> 
+        filter(str_detect(word1, glue("\\b({pattern})\\b")))
+    }
+    data |>   
+      group_by(word1) |> 
+      slice_max(order_by = abs(sentiment), n = 10)
+    
+  })
+  
+  output$negation_words_plot <- renderPlot(
+    draw_negation_words_plot(negation_words())
+  )
+  
+  output$negation_words_tbl <- render_gt(
+    write_negation_words_tbl(input, negation_words())
   )
   
 # ratings -----------------------------------------------------------------

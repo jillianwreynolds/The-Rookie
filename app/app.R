@@ -10,6 +10,7 @@ library(patchwork)
 library(plotly)
 library(insight)
 library(shinyFeedback)
+library(tidytext)
 
 list(
   "colors.R",
@@ -89,7 +90,8 @@ website_pages_accordion <- accordion(
     "Transcripts",
     inline_markdown("
       Transcripts and variations in transcription
-        - Scene headings
+      
+      - Scene headings
     ")
   ),
   accordion_panel(

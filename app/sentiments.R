@@ -145,9 +145,12 @@ draw_negation_words_plot <- function(data) {
     
   df |> 
     ggplot(aes(
-      sentiment, fct_reorder(word2, sentiment), fill = sentiment > 0
+      x = sentiment,
+      y = reorder_within(word2, sentiment, word1, sum),
+      fill = sentiment > 0
     )) +
     geom_col(show.legend = FALSE) +
+    scale_y_reordered() +
     facet_wrap(~ word1, scales = "free_y") +
     scale_fill_viridis_d(end = 0.6, direction = -1) +
     labs(x = "Sentiment", y = "Succeeding Word") +

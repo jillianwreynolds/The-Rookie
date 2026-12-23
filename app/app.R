@@ -893,6 +893,7 @@ server <- function(input, output, session) {
   parquet_files <- tribble(
     ~name,                ~file,                          ~weight,
     "episodes",           "transcripts_parquet.parquet",  1,
+    "ep_info",            "episodes_table.parquet",       1,
     "characters",         "characters_parquet.parquet",   1,
     "characters_long",    "characters_long.parquet",      1,
     "ratings",            "episode_ratings.parquet",      1,
@@ -901,7 +902,7 @@ server <- function(input, output, session) {
     "tokens3_raw",        "tokens3_raw.parquet",          12,
     "snowball_stopwords", "snowball_stopwords.parquet",   1,
     "sentiments",         "sentiments.parquet",           1,
-    "df_raw",             "df_raw.parquet",               3,
+    "df_raw",             "df_raw.parquet",               5,
     "tokens1_freq",       "tokens1_bind_freq.parquet",    5
   )
   
@@ -911,7 +912,7 @@ server <- function(input, output, session) {
     withProgress(
       {
         parquet_files |> 
-          pmap(\(name, file, weight) {
+          pmap(function(name, file, weight) {
             data <- read_parquet(file)
             incProgress(weight / pb_max)
             data
@@ -1089,8 +1090,7 @@ server <- function(input, output, session) {
   
   rookie_boot_writers_data <- reactive({
     
-    writers <- data()$tokens1_raw |>
-      distinct(season, episode, .keep_all = TRUE) |>
+    writers <- data()$ep_info |>
       group_by(season) |>
       count(teleplay) |> 
       rename(n_episodes = n)
@@ -1098,6 +1098,7 @@ server <- function(input, output, session) {
     data()$tokens1_raw |>
       filter_rookie_boot() |>
       group_by(season, word) |>
+      left_join(data()$ep_info, join_by(season, episode)) |> 
       count(teleplay, sort = TRUE) |>
       rename(n_uses = n) |> 
       left_join(writers, join_by(season, teleplay)) |>
@@ -1244,40 +1245,6 @@ server <- function(input, output, session) {
     write_series_stats_tbl(input, output, n_episodes, n_words)
   )
   
-  output$rookie_boot_plot <- renderPlot(
-    draw_rookie_boot_plot(input, output, rookie_boot_data(), n_seasons)
-  )
-  
-  output$rookie_boot_tbl <- render_gt(
-    write_rookie_boot_tbl(input, output, rookie_boot_data())
-  )
-  
-  output$rookie_boot_writers_filter_writer <- renderUI({
-    
-    writers <- data()$tokens1_raw |> 
-      distinct(teleplay) |> arrange(teleplay) |> pull(teleplay)
-    
-    selectInput(
-      "rookie_boot_writers_filter_writer",
-      "Filter by Writer",
-      choices = writers,
-      multiple = TRUE
-    )
-    
-  })
-  
-  output$rookie_boot_writers_tbl <- render_gt(
-    write_rookie_boot_writers_tbl(input, output, rookie_boot_writers_data())
-  )
-  
-  output$rookie_boot_writer_comp_tbl <- render_gt(
-    write_rookie_boot_writer_comp_tbl(rookie_boot_writers_data())
-  )
-  
-  output$rookie_boot_writer_comp_plot <- renderPlot(
-    draw_rookie_boot_writer_comp_plot(rookie_boot_writers_data())
-  )
-  
   output$episode_titles_tbl <- render_gt(
     write_episode_titles_tbl(
       input, output, data()$episodes, data()$snowball_stopwords
@@ -1348,6 +1315,42 @@ server <- function(input, output, session) {
   
 # words -------------------------------------------------------------------
   
+  output$rookie_boot_plot <- renderPlot(
+    draw_rookie_boot_plot(input, output, rookie_boot_data(), n_seasons)
+  )
+  
+  output$rookie_boot_tbl <- render_gt(
+    write_rookie_boot_tbl(input, output, rookie_boot_data())
+  )
+  
+  output$rookie_boot_writers_filter_writer <- renderUI({
+    
+    writers <- data()$ep_info |> 
+      distinct(teleplay) |> 
+      arrange(teleplay) |> 
+      pull(teleplay)
+    
+    selectInput(
+      "rookie_boot_writers_filter_writer",
+      "Filter by Writer",
+      choices = writers,
+      multiple = TRUE
+    )
+    
+  })
+  
+  output$rookie_boot_writers_tbl <- render_gt(
+    write_rookie_boot_writers_tbl(input, output, rookie_boot_writers_data())
+  )
+  
+  output$rookie_boot_writer_comp_tbl <- render_gt(
+    write_rookie_boot_writer_comp_tbl(rookie_boot_writers_data())
+  )
+  
+  output$rookie_boot_writer_comp_plot <- renderPlot(
+    draw_rookie_boot_writer_comp_plot(rookie_boot_writers_data())
+  )
+  
   output$lyrics_plot <- renderPlot(draw_lyrics_plot(lyrics_data()))
   
   output$lyrics_tbl <- render_gt(write_lyrics_tbl(lyrics_data()))
@@ -1408,7 +1411,7 @@ server <- function(input, output, session) {
     middles <- c("adam", "lincoln", "metro", "william")
     filler_words <- c("uh", "um")
     data()$tokens3_raw |> 
-      select(season, episode, type, starts_with("word"), teleplay) |> 
+      select(season, episode, type, starts_with("word")) |> 
       filter(type == "dialogue", word1 %in% 6:7) |> 
       filter(when_any(word2 %in% middles, word2 == "l")) |> 
       mutate(
@@ -1428,7 +1431,7 @@ server <- function(input, output, session) {
     
     data()$df_raw |> 
       filter(type == "dialogue") |> 
-      select(season, episode, transcript, teleplay) |> 
+      select(season, episode, transcript) |> 
       filter(str_detect(transcript, other_call_sign_patterns)) |> 
       collect() |> 
       mutate(
@@ -1441,9 +1444,7 @@ server <- function(input, output, session) {
         call_sign,
         delim = regex("[- ]"),
         names = c("word2", "word3")
-      ) |> 
-      # relocate(call_sign, .after = episode) |> 
-      relocate(teleplay, .after = last_col())
+      )
   })
   
   call_signs <- reactive({
@@ -1453,7 +1454,11 @@ server <- function(input, output, session) {
     other <- other_call_signs()
     
     data <- bind_rows(regular, other) |> 
-      mutate(word3 = word3 |> as.integer())
+      mutate(word3 = word3 |> as.integer()) |> 
+      left_join(
+        data()$ep_info |> select(season, episode, teleplay),
+        join_by(season, episode)
+      )
     
   })
   

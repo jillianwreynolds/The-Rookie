@@ -251,41 +251,36 @@ list(
   tar_target(
     df_raw,
     {
+      path <- "data/df_raw.parquet"
       transcripts |>
         read_parquet() |>
         run_cleaning_pipe(char_lookup = lookup_chars) |>
-        left_join(
-          episodes_table |> read_parquet() |> select(-c(ep_number, title)),
-          join_by(season, episode)
-        ) |> 
-        write_parquet("data/df_raw.parquet")
-      file.copy("data/df_raw.parquet", "app/df_raw.parquet", overwrite = TRUE)
-      file.copy("data/df_raw.parquet", "df_raw.parquet", overwrite = TRUE)
-      "data/df_raw.parquet"
+        select(-ends_with("dialogue")) |> 
+        write_parquet(path)
+      file_copy(path)
+      path
     },
     format = "file"
   ),
   # tar_target(
   #   df_clean,
   #   {
+  #     path <- "data/df_clean.parquet"
   #     transcripts |>
   #       read_parquet() |>
   #       run_cleaning_pipe(clean = TRUE, char_lookup = lookup_chars) |>
-  #       left_join(
-  #         episodes_table |> read_parquet() |> select(-c(ep_number, title)),
-  #         join_by(season, episode)
-  #       ) |>
-  #       write_parquet("data/df_clean.parquet")
-  #     file.copy(
-  #       "data/df_clean.parquet", "app/df_clean.parquet", overwrite = TRUE
-  #     )
-  #     file.copy("data/df_clean.parquet", "df_clean.parquet", overwrite = TRUE)
-  #     "data/df_clean.parquet"
+  #       select(-ends_with("dialogue")) |>
+  #       write_parquet(path)
+  #     file_copy(path)
+  #     path
   #   },
   #   format = "file"
   # ),
+
+# Derived data ------------------------------------------------------------
+
   tar_map(
-    values = token_values |> filter_out(n == 3) |> filter(version == "raw"),
+    values = token_values |> filter(version == "raw"),
     names = suffix,
     unlist = TRUE,
     tar_target(
@@ -294,8 +289,7 @@ list(
         read_parquet(df) |>
           unnest_transcripts(token = token, n = n) |>
           write_parquet(path)
-        file.copy(path, str_c("app/", base_path), overwrite = TRUE)
-        file.copy(path, base_path, overwrite = TRUE)
+        file_copy(path)
         path
       },
       format = "file"
@@ -313,29 +307,17 @@ list(
   #     "data/spacy.parquet"
   #   },
   #   format = "file"
-  # )
-
-
-# Derived data ------------------------------------------------------------
-  
+  # ),
   tar_target(
     tokens1_bind_freq,
     {
+      path <- "data/tokens1_bind_freq.parquet"
       tokens_1_raw |> 
         read_parquet() |> 
         bind_freq1() |> 
-        write_parquet("data/tokens1_bind_freq.parquet")
-      file.copy(
-        "data/tokens1_bind_freq.parquet",
-        "app/tokens1_bind_freq.parquet",
-        overwrite = TRUE
-      )
-      file.copy(
-        "data/tokens1_bind_freq.parquet",
-        "tokens1_bind_freq.parquet",
-        overwrite = TRUE
-      )
-      "data/tokens1_bind_freq.parquet"
+        write_parquet(path)
+      file_copy(path)
+      path
     },
     format = "file"
   )

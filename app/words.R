@@ -1,6 +1,6 @@
 draw_lyrics_plot <- function(data) {
   
-  plot <- data |> 
+  data |> 
     mutate(
       season = season |> as_factor(),
       singer = fct_reorder(singer, n, .desc = TRUE),
@@ -22,12 +22,7 @@ draw_lyrics_plot <- function(data) {
       color = "Singer",
       fill = "Singer"
     ) +
-    theme_light()
-  
-  plot |> 
-    ggplotly(tooltip = "text") |> 
-    plotly_config() |> 
-    plotly_layout(legend_clicks = FALSE)
+    gg_theme
   
 }
 

@@ -3,12 +3,14 @@ library(shinyjs)
 library(nanoparquet)
 library(tidyverse)
 library(glue)
+library(rlang)
 library(gt)
 library(bslib)
 library(patchwork)
 library(plotly)
 library(insight)
 library(shinyFeedback)
+library(tidytext)
 
 list(
   "colors.R",
@@ -55,6 +57,9 @@ apco_lower_pattern <- apco$lower |> str_flatten("|") %>% str_c("(", ., ")")
 
 sentiment_lexicons <- c("afinn", "bing", "nrc")
 
+negating_words <- c("no", "not", "never", "without")
+negation_pattern <- str_flatten(negating_words, "|")
+
 # UI nav_panels -----------------------------------------------------------
 
 ## home panel --------------------------------------------------------------
@@ -69,58 +74,60 @@ website_pages_accordion <- accordion(
   accordion_panel(
     "Home",
     inline_markdown("
-          - Series overview information
-          - Episodes
-        ")
+      - Series overview information
+      - Episodes
+    ")
   ),
   accordion_panel(
     "About",
     inline_markdown("
-          - Project
-          - Data
-          - Methodology
-        ")
+      - Project
+      - Data
+      - Methodology
+    ")
   ),
   accordion_panel(
     "Transcripts",
     inline_markdown("
-        Transcripts and variations in transcription
-          - Scene headings
-        ")
+      Transcripts and variations in transcription
+      
+      - Scene headings
+    ")
   ),
   accordion_panel(
     "Words",
     inline_markdown('
-          - Words
-          - Usage of "rookie" and "boot
-          - Police titles
-          - Call signs
-          - Words in episode titles
-          - Term frequency-inverse document frequency (TF-IDF)
-        ')
+      - Words
+      - Usage of "rookie" and "boot
+      - Police titles
+      - Call signs
+      - Words in episode titles
+      - Term frequency-inverse document frequency (TF-IDF)
+    ')
   ),
   accordion_panel(
     "Characters",
     inline_markdown("
-          - Words and characters
-          - Characters
-        ")
+      - Words and characters
+      - Characters
+    ")
   ),
   accordion_panel(
     "Sentiments",
     inline_markdown("
-          - Sentiment lexicons
-          - Sentiment by character
-        ")
+      - Sentiment by character
+      - Sentiment and negation
+      - Sentiment lexicons
+    ")
   ),
   accordion_panel(
     "Episode Ratings",
     inline_markdown("
-          - Episode ratings
-          - Words and ratings
-          - Viewers and ratings
-          - Words, viewers, and ratings
-        ")
+      - Episode ratings
+      - Words and ratings
+      - Viewers and ratings
+      - Words, viewers, and ratings
+    ")
   )
 )
 
@@ -176,6 +183,11 @@ cards_home <- list(
       gt_output("prod_code")
     ),
     full_screen = TRUE
+  ),
+  story_teleplay = card(
+    card_header("Story and Teleplay"),
+    htmlOutput("story_teleplay_text", inline = TRUE),
+    gt_output("story_teleplay_tbl")
   )
 )
 
@@ -274,7 +286,12 @@ home_panel <- nav_panel(
   layout_column_wrap(
     width = 1/2,
     fillable = FALSE,
-    cards_home$prod_code,
+    layout_column_wrap(
+      width = 1,
+      fillable = FALSE,
+      cards_home$prod_code,
+      cards_home$story_teleplay
+    ),
     cards_home$directory
   )
 )
@@ -428,7 +445,7 @@ cards_words <- list(
   lyrics = navset_card_pill(
     title = "Lyrics",
     nav_spacer(),
-    nav_panel("Plot", plotlyOutput("lyrics_plot")) |> 
+    nav_panel("Plot", plotOutput("lyrics_plot")) |> 
       tagAppendAttributes(class = "legend-toggle-off"),
     nav_panel("Table", gt_output("lyrics_tbl"))
   ),
@@ -652,14 +669,6 @@ characters_panel <- nav_panel(
     cards_characters$top6_stats,
     heights_equal = "row",
     style = css(grid_template_columns = "5fr 7fr")
-  ),
-  layout_column_wrap(
-    fillable = FALSE,
-    width = 1/2,
-    # card(tableOutput("characters")),
-    # card(tableOutput("chars_long")),
-    # cards_characters$top6_stats,
-    style = css(grid_template_columns = "3fr 4fr")
   )
 )
 
@@ -683,7 +692,9 @@ sentiments_cards <- list(
     layout_column_wrap(
       width = 1/2,
       selectInput_top6_characters_UI("character_sentiment_tbl_char_select"),
-      checkboxInput("character_sentiment_tbl_ungroup", "Ungroup rows"),
+      checkboxInput(
+        "character_sentiment_tbl_group", "Group by character", TRUE
+      ),
       radioButtons(
         "character_sentiment_tbl_select_lexicon",
         "Lexicon",
@@ -694,6 +705,36 @@ sentiments_cards <- list(
     ),
     gt_output("character_sentiment_tbl"),
     fill = FALSE
+  ),
+  negation_words = card(
+    card_header("Sentiment and Negation", tooltip(
+      bsicons::bs_icon("info-circle"),
+      HTML("These statistics were calculated with only the words that appear in the AFINN sentiment lexicon. The plot and table show the ten bigrams with the greatest absolute value of sentiment.")
+    )),
+    "sentiment = AFINN value * number of occurences",
+    selectInput(
+      "select_negation_words",
+      "Negating Words",
+      choices = negating_words,
+      selected = c("no", "not"),
+      multiple = TRUE
+    ),
+    navset_card_pill(
+      nav_spacer(),
+      nav_panel(
+        "Plot",
+        plotOutput("negation_words_plot")
+      ),
+      nav_panel(
+        "Table",
+        checkboxInput(
+          "negation_words_tbl_grouped", "Group by negating word", TRUE
+        ),
+        gt_output("negation_words_tbl")
+      )
+    ) |> 
+      tagAppendAttributes(class = "navset_navset_card"),
+  full_screen = TRUE  
   )
 )
 
@@ -703,8 +744,12 @@ sentiments_panel <- nav_panel(
   title = "Sentiments",
   layout_column_wrap(
     width = 1/2,
-    sentiments_cards$lexicons,
-    sentiments_cards$characters
+    sentiments_cards$characters,
+    sentiments_cards$negation_words
+  ),
+  layout_column_wrap(
+    width = 1/2,
+    sentiments_cards$lexicons
   )
 )
 
@@ -830,7 +875,7 @@ ratings_panel <- nav_panel(
 ui <- page_navbar(
   theme = rookie_theme,
   tags$style(type = "text/css", css),
-  tags$script(src = "https://cdn.plot.ly/plotly-2.11.1.min.js"),
+  tags$script(src = "https://cdn.plot.ly/plotly-4.1.1.min.js"),
     # so multiple plotly plots on a panel will render
   fillable = FALSE,
   navbar_options = navbar_options(bg = dark_teal),
@@ -858,6 +903,7 @@ server <- function(input, output, session) {
   parquet_files <- tribble(
     ~name,                ~file,                          ~weight,
     "episodes",           "transcripts_parquet.parquet",  1,
+    "ep_info",            "episodes_table.parquet",       1,
     "characters",         "characters_parquet.parquet",   1,
     "characters_long",    "characters_long.parquet",      1,
     "ratings",            "episode_ratings.parquet",      1,
@@ -866,7 +912,7 @@ server <- function(input, output, session) {
     "tokens3_raw",        "tokens3_raw.parquet",          12,
     "snowball_stopwords", "snowball_stopwords.parquet",   1,
     "sentiments",         "sentiments.parquet",           1,
-    "df_raw",             "df_raw.parquet",               3,
+    "df_raw",             "df_raw.parquet",               5,
     "tokens1_freq",       "tokens1_bind_freq.parquet",    5
   )
   
@@ -876,7 +922,7 @@ server <- function(input, output, session) {
     withProgress(
       {
         parquet_files |> 
-          pmap(\(name, file, weight) {
+          pmap(function(name, file, weight) {
             data <- read_parquet(file)
             incProgress(weight / pb_max)
             data
@@ -1054,8 +1100,7 @@ server <- function(input, output, session) {
   
   rookie_boot_writers_data <- reactive({
     
-    writers <- data()$tokens1_raw |>
-      distinct(season, episode, .keep_all = TRUE) |>
+    writers <- data()$ep_info |>
       group_by(season) |>
       count(teleplay) |> 
       rename(n_episodes = n)
@@ -1063,6 +1108,7 @@ server <- function(input, output, session) {
     data()$tokens1_raw |>
       filter_rookie_boot() |>
       group_by(season, word) |>
+      left_join(data()$ep_info, join_by(season, episode)) |> 
       count(teleplay, sort = TRUE) |>
       rename(n_uses = n) |> 
       left_join(writers, join_by(season, teleplay)) |>
@@ -1209,40 +1255,6 @@ server <- function(input, output, session) {
     write_series_stats_tbl(input, output, n_episodes, n_words)
   )
   
-  output$rookie_boot_plot <- renderPlot(
-    draw_rookie_boot_plot(input, output, rookie_boot_data(), n_seasons)
-  )
-  
-  output$rookie_boot_tbl <- render_gt(
-    write_rookie_boot_tbl(input, output, rookie_boot_data())
-  )
-  
-  output$rookie_boot_writers_filter_writer <- renderUI({
-    
-    writers <- data()$tokens1_raw |> 
-      distinct(teleplay) |> arrange(teleplay) |> pull(teleplay)
-    
-    selectInput(
-      "rookie_boot_writers_filter_writer",
-      "Filter by Writer",
-      choices = writers,
-      multiple = TRUE
-    )
-    
-  })
-  
-  output$rookie_boot_writers_tbl <- render_gt(
-    write_rookie_boot_writers_tbl(input, output, rookie_boot_writers_data())
-  )
-  
-  output$rookie_boot_writer_comp_tbl <- render_gt(
-    write_rookie_boot_writer_comp_tbl(rookie_boot_writers_data())
-  )
-  
-  output$rookie_boot_writer_comp_plot <- renderPlot(
-    draw_rookie_boot_writer_comp_plot(rookie_boot_writers_data())
-  )
-  
   output$episode_titles_tbl <- render_gt(
     write_episode_titles_tbl(
       input, output, data()$episodes, data()$snowball_stopwords
@@ -1268,6 +1280,18 @@ server <- function(input, output, session) {
   )
   
   output$prod_code <- render_gt(write_prod_codes_tbl(prod_code_mismatches()))
+  
+  story_teleplay_mismatches <- reactive({
+    data()$ep_info |> filter(story != teleplay)
+  })
+  
+  output$story_teleplay_text <- renderText(
+    get_story_teleplay_text(story_teleplay_mismatches())
+  )
+  
+  output$story_teleplay_tbl <- render_gt(
+    write_story_teleplay_tbl(story_teleplay_mismatches())
+  )
   
 # transcripts -------------------------------------------------------------
   
@@ -1313,7 +1337,43 @@ server <- function(input, output, session) {
   
 # words -------------------------------------------------------------------
   
-  output$lyrics_plot <- renderPlotly(draw_lyrics_plot(lyrics_data()))
+  output$rookie_boot_plot <- renderPlot(
+    draw_rookie_boot_plot(input, output, rookie_boot_data(), n_seasons)
+  )
+  
+  output$rookie_boot_tbl <- render_gt(
+    write_rookie_boot_tbl(input, output, rookie_boot_data())
+  )
+  
+  output$rookie_boot_writers_filter_writer <- renderUI({
+    
+    writers <- data()$ep_info |> 
+      distinct(teleplay) |> 
+      arrange(teleplay) |> 
+      pull(teleplay)
+    
+    selectInput(
+      "rookie_boot_writers_filter_writer",
+      "Filter by Writer",
+      choices = writers,
+      multiple = TRUE
+    )
+    
+  })
+  
+  output$rookie_boot_writers_tbl <- render_gt(
+    write_rookie_boot_writers_tbl(input, output, rookie_boot_writers_data())
+  )
+  
+  output$rookie_boot_writer_comp_tbl <- render_gt(
+    write_rookie_boot_writer_comp_tbl(rookie_boot_writers_data())
+  )
+  
+  output$rookie_boot_writer_comp_plot <- renderPlot(
+    draw_rookie_boot_writer_comp_plot(rookie_boot_writers_data())
+  )
+  
+  output$lyrics_plot <- renderPlot(draw_lyrics_plot(lyrics_data()))
   
   output$lyrics_tbl <- render_gt(write_lyrics_tbl(lyrics_data()))
   
@@ -1373,7 +1433,7 @@ server <- function(input, output, session) {
     middles <- c("adam", "lincoln", "metro", "william")
     filler_words <- c("uh", "um")
     data()$tokens3_raw |> 
-      select(season, episode, type, starts_with("word"), teleplay) |> 
+      select(season, episode, type, starts_with("word")) |> 
       filter(type == "dialogue", word1 %in% 6:7) |> 
       filter(when_any(word2 %in% middles, word2 == "l")) |> 
       mutate(
@@ -1393,7 +1453,7 @@ server <- function(input, output, session) {
     
     data()$df_raw |> 
       filter(type == "dialogue") |> 
-      select(season, episode, transcript, teleplay) |> 
+      select(season, episode, transcript) |> 
       filter(str_detect(transcript, other_call_sign_patterns)) |> 
       collect() |> 
       mutate(
@@ -1406,9 +1466,7 @@ server <- function(input, output, session) {
         call_sign,
         delim = regex("[- ]"),
         names = c("word2", "word3")
-      ) |> 
-      # relocate(call_sign, .after = episode) |> 
-      relocate(teleplay, .after = last_col())
+      )
   })
   
   call_signs <- reactive({
@@ -1418,7 +1476,11 @@ server <- function(input, output, session) {
     other <- other_call_signs()
     
     data <- bind_rows(regular, other) |> 
-      mutate(word3 = word3 |> as.integer())
+      mutate(word3 = word3 |> as.integer()) |> 
+      left_join(
+        data()$ep_info |> select(season, episode, teleplay),
+        join_by(season, episode)
+      )
     
   })
   
@@ -1528,6 +1590,41 @@ server <- function(input, output, session) {
     write_character_sentiment_tbl(
       input, top6_data, data()$snowball_stopwords, afinn, bing, nrc
     )
+  )
+  
+  negation_words <- reactive({
+    
+    data <- data()$tokens2_raw |> 
+      filter(type == "dialogue") |> 
+      select(season, sp3:sp4, word1:word2) |>
+      filter_out(word1 == word2) |>
+      filter(str_detect(word1, glue("\\b({negation_pattern})\\b"))) |>
+      count(word1, word2) |>
+      inner_join(
+        afinn() |> select(-c(sentiment, lexicon)), join_by(word2 == word)
+      ) |>
+      mutate(sentiment = n * sentiment_afinn) |> 
+      rename(value = sentiment_afinn)
+    
+    n_negating_words <- length(negating_words)
+    
+    if (!length(input$select_negation_words) %in% c(0, n_negating_words)) {
+      pattern <- input$select_negation_words |> str_flatten("|")
+      data <- data |> 
+        filter(str_detect(word1, glue("\\b({pattern})\\b")))
+    }
+    data |>   
+      group_by(word1) |> 
+      slice_max(order_by = abs(sentiment), n = 10)
+    
+  })
+  
+  output$negation_words_plot <- renderPlot(
+    draw_negation_words_plot(negation_words())
+  )
+  
+  output$negation_words_tbl <- render_gt(
+    write_negation_words_tbl(input, negation_words())
   )
   
 # ratings -----------------------------------------------------------------

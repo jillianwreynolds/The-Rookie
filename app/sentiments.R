@@ -103,7 +103,7 @@ write_character_sentiment_tbl <- function(
     }
   }
   
-  if (input$character_sentiment_tbl_ungroup) {
+  if (!input$character_sentiment_tbl_group) {
     stats <- stats |> ungroup()
   }
   
@@ -114,18 +114,7 @@ write_character_sentiment_tbl <- function(
   
   # Default page size depending on whether data is grouped
   
-  if (input$character_sentiment_tbl_ungroup) {  # when data is ungrouped
-    if (input$character_sentiment_tbl_select_lexicon == "nrc") {
-      n_rows <- 11
-    } else {
-      n_rows <- 10
-    }
-    if (input$character_sentiment_tbl_select_lexicon == "bing") {
-      page_size_values <- c(seq(5, 15, 5), 18)
-    } else {
-      page_size_values <- c(seq(5, 25, 5))
-    }
-  } else {  # when data is grouped
+  if (input$character_sentiment_tbl_group) {  # when data is grouped
     page_size_values <- 1:6
     if (length(input$character_sentiment_tbl_char_select) == 0) {
       n_rows <- 11
@@ -134,10 +123,57 @@ write_character_sentiment_tbl <- function(
     } else {
       n_rows <- 1
     }
+  } else {  # when data is ungrouped
+    if (input$character_sentiment_tbl_select_lexicon == "bing") {
+      n_rows <- 9
+      page_size_values <- seq(6, 18, 3)
+    } else {
+      n_rows <- 11
+      page_size_values <- c(11, 22, 33)
+    } 
   }
   
   gt |> make_gt_interactive(
     page_size_default = n_rows, page_sizes = page_size_values
   )
+  
+}
+
+draw_negation_words_plot <- function(data) {
+  
+  df <- data
+    
+  df |> 
+    ggplot(aes(
+      x = sentiment,
+      y = reorder_within(word2, sentiment, word1, sum),
+      fill = sentiment > 0
+    )) +
+    geom_col(show.legend = FALSE) +
+    scale_y_reordered() +
+    facet_wrap(~ word1, scales = "free_y") +
+    scale_fill_viridis_d(end = 0.6, direction = -1) +
+    labs(x = "Sentiment", y = "Succeeding Word") +
+    gg_theme +
+    gg_facet_strips()
+  
+}
+
+write_negation_words_tbl <- function(input, data) {
+  
+  if (input$negation_words_tbl_grouped) {
+    n_rows <- 1
+    page_size_values <- seq(1, length(input$select_negation_words), 1)
+  } else {
+    data <- data |> ungroup()
+    n_rows <- 10
+    page_size_values <- seq(5, 25, 5)
+  }
+  
+  data |> 
+    gt() |> 
+    make_gt_interactive(
+      page_size_default = n_rows, page_sizes = page_size_values
+    )
   
 }

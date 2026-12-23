@@ -15,7 +15,7 @@ transcripts <- open_dataset(transcripts)
 
 
 tar_load(starts_with("df"))
-df_raw           <- open_dataset(df_raw)
+df_raw           <- open_dataset("data/df_raw.parquet")
 df_clean         <- open_dataset(df_clean)
 
 
@@ -26,7 +26,9 @@ tar_load(tokens_2_raw)
 tar_load(matches("tokens.+raw"))
 tokens1_raw <- open_dataset(tokens_1_raw)
 tokens2_raw <- open_dataset(tokens_2_raw)
-tokens3_raw <- open_dataset(tokens_3_raw)
+tokens3_raw <- open_dataset("data/tokens3_raw.parquet")
+
+tokens1_freq <- open_dataset("data/tokens1_bind_freq.parquet")
 
 tar_load(spacy)
 spacy <- open_dataset(spacy)
@@ -34,15 +36,11 @@ spacy <- open_dataset(spacy)
 tar_load(episodes_table)
 episodes_table <- open_dataset(episodes_table)
 
-tar_load(snowball_stopwords_parqeut)
-snowball_stopwords <- arrow::read_parquet(snowball_stopwords_parqeut)
+snowball_stopwords <- read_parquet("data/snowball_stopwords.parquet")
 
-tar_load(sentiments)
-sentiments <- open_dataset(sentiments)
+sentiments <- read_parquet("data/sentiments.parquet")
 
 # old ---------------------------------------------------------------------
 
-tar_load(transcripts_lines)
-tar_load(transcripts_clean)
-transcripts_lines <- open_dataset("data/transcripts_lines.parquet", format = "parquet")
-transcripts_clean <- open_dataset(transcripts_clean)
+transcripts_lines <- open_dataset("data/transcripts_lines.parquet")
+transcripts_clean <- open_dataset("data/transcripts_clean.parquet")

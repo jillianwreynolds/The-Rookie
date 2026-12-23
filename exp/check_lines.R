@@ -138,8 +138,10 @@ df_raw |>
   peek_rows(transcript, "(?:^|\\s)Lincoln\\s\\d+")
 
 df_raw |> 
-  select(season, episode, type, sp3:sp4, transcript) |> 
+  filter(type == "dialogue") |> 
+  select(season, episode, sp3:sp4, transcript) |> 
   collect() |> 
-  filter(str_detect(transcript, str_c("(?:^|\\s)", "A", "[-]\\d+"))) |> 
+  filter(str_detect(transcript, "(?i)code")) |>
+  filter(str_detect(transcript, "\\b5\\b")) |>
   gt()
   

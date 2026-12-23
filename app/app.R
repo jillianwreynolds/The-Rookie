@@ -183,6 +183,11 @@ cards_home <- list(
       gt_output("prod_code")
     ),
     full_screen = TRUE
+  ),
+  story_teleplay = card(
+    card_header("Story and Teleplay"),
+    htmlOutput("story_teleplay_text", inline = TRUE),
+    gt_output("story_teleplay_tbl")
   )
 )
 
@@ -281,7 +286,12 @@ home_panel <- nav_panel(
   layout_column_wrap(
     width = 1/2,
     fillable = FALSE,
-    cards_home$prod_code,
+    layout_column_wrap(
+      width = 1,
+      fillable = FALSE,
+      cards_home$prod_code,
+      cards_home$story_teleplay
+    ),
     cards_home$directory
   )
 )
@@ -1270,6 +1280,18 @@ server <- function(input, output, session) {
   )
   
   output$prod_code <- render_gt(write_prod_codes_tbl(prod_code_mismatches()))
+  
+  story_teleplay_mismatches <- reactive({
+    data()$ep_info |> filter(story != teleplay)
+  })
+  
+  output$story_teleplay_text <- renderText(
+    get_story_teleplay_text(story_teleplay_mismatches())
+  )
+  
+  output$story_teleplay_tbl <- render_gt(
+    write_story_teleplay_tbl(story_teleplay_mismatches())
+  )
   
 # transcripts -------------------------------------------------------------
   

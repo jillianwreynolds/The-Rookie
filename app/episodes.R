@@ -106,3 +106,33 @@ write_prod_codes_tbl <- function(data) {
     cols_width(c("Season", "Episode") ~ px(100)) |> 
     make_gt_interactive(page_size_default = 13)
 }
+
+get_story_teleplay_text <- function(data) {
+  
+  n_mismatches <- data |> nrow()
+  ep_titles    <- data |> titles_to_string()
+  
+  if (n_mismatches ==1 ) {
+    verb_be <- "is"
+    episodes <- "episdode"
+    
+  } else {
+    verb_be <- "are"
+    episodes <- str_c(episodes, "s")
+  }
+  
+  text <- glue('There {verb_be} {n_mismatches} {episodes}—{ep_titles}—that had different people listed for story and teleplay in the list of episodes Wikipedia tables.') |> 
+    str_replace("Wikipedia", '<a href="https://en.wikipedia.org/wiki/List_of_The_Rookie_episodes" target="blank">Wikipedia</a>') |> 
+    HTML()
+  
+}
+
+write_story_teleplay_tbl <- function(data) {
+  
+  data |> 
+    select(season, episode, story, teleplay) |> 
+    clean_col_names() |> 
+    gt() |> 
+    make_gt_interactive()
+  
+}

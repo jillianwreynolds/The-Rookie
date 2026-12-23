@@ -162,3 +162,46 @@ afinn_sentiments2 |>
 
 ```
 
+```{r}
+
+tokens2_raw |> 
+  filter(type == "dialogue") |> 
+  select(season, line, word1:word2) |> 
+  filter(word1 == "code") |> 
+  group_by(line) |> 
+  count(word1, word2) |> 
+  ungroup() |> 
+  count(word1, word2) |> 
+  collect() |> 
+  arrange(desc(n))
+
+tokens2_raw |> 
+  filter(type == "dialogue") |> 
+  select(season, line, word1:word2) |> 
+  filter(word1 == "code") |> 
+  group_by(line) |> 
+  count(word1, word2) |> 
+  ungroup() |> 
+  count(word1, word2) |> 
+  collect() |> 
+  arrange(desc(n)) |> 
+  filter(str_detect(word2, "\\d+"))
+
+```
+
+```{r}
+
+tokens3_raw |> 
+  filter(type == "dialogue") |> 
+  select(season, line, word1:word3) |> 
+  filter(word1 == "code") |> 
+  group_by(line) |> 
+  count(word1, word2, word3) |> 
+  ungroup() |> 
+  count(word1, word2, word3) |> 
+  collect() |> 
+  arrange(word2, word3, desc(n))
+
+
+```
+

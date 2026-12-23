@@ -27,13 +27,11 @@ list(
   "tf_idf.R",
   "value-box-modules.R",
   "about.R",
-  "server-characters.R",
-  "draw_chars_gender_plot.R",
+  "characters.R",
   "top6_stats.R",
   "sentiments.R",
   "ratings.R",
   "ratings_stats.R",
-  "draw_best_worst_eps_speakers_plot.R",
   "words_rating.R"
 ) |> 
   walk(\(x) source(x))

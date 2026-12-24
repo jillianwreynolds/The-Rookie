@@ -158,6 +158,7 @@ about_methodology_cards <- list(
         - tidyr
         - dplyr
         - purrr
+        - stringr
         - glue
         - ggplot2
       - targets
